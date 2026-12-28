@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}MDT Worklist{% endblock %}
+{% block content %}
+<div class="section-box">
+    <div class="section-head">
+        <span>🏛️ Head &amp; Neck MDT Worklist (Open: {{ open_count }})</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+            <span style="font-size:11px;color:#333;">Default: {{ schedule.get_meeting_weekday_display }} | Lock {{ schedule.lock_time|time:'h:i A' }} | Quorum ≥{{ schedule.quorum_min_specialties }}</span>
+            {% if IS_ADMIN_OR_SUBADMIN %}<a href="{% url 'mdt_schedule_settings' %}" class="btn-access" style="font-size:11px;">⚙️ Schedule Settings</a>{% endif %}
+        </div>
+    </div>
+    <div class="section-body">
+        <form method="get" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <input type="date" name="date" value="{{ date_filter }}" style="padding:3px 6px;">
+            <select name="status" style="padding:3px 6px;">
+                <option value="">All Statuses</option>
+                <option value="Draft" {% if status_filter == 'Draft' %}selected{% endif %}>Draft (Open)</option>
+                <option value="Scheduled" {% if status_filter == 'Scheduled' %}selected{% endif %}>Scheduled (Open)</option>
+                <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
+                <option value="Not Done" {% if status_filter == 'Not Done' %}selected{% endif %}>Not Done</option>
+            </select>
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Filter</button>
+            <a href="{% url 'mdt_by_date' %}" class="btn-access">Clear</a>
+        </form>
+        <table class="data-table">
+            <thead><tr><th>MDT ID</th><th>Planned Date</th><th>Patient</th><th>Purpose / Phase</th><th>Status</th><th>Consensus / Reason</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for c in cases %}
+                <tr>
+                    <td><strong>{{ c.mdt_id }}</strong></td>
+                    <td>{{ c.date_mdt_planned|default:'—' }}</td>
+                    <td><span class="mr-badge">{{ c.patient.mr_no }}</span> <a href="{% url 'patient_dashboard' c.patient.mr_no %}">{{ c.patient.pt_name }}</a></td>
+                    <td>{{ c.purpose|default:'—' }}<br><span style="font-size:10px;color:#555;">{{ c.phase_tag|default:'' }}</span></td>
+                    <td><span class="{% if c.status == 'Approved' %}badge-approved{% elif c.status == 'Not Done' %}badge-not-done{% elif c.status == 'Scheduled' %}badge-scheduled{% else %}badge-draft{% endif %}">{{ c.status }}</span></td>
+                    <td>{% if c.status == 'Not Done' %}<em>Not Done:</em> {{ c.not_done_reason }}{% else %}{{ c.consensus|default:'—'|truncatechars:100 }}{% endif %}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="{% url 'mdt_detail' c.mdt_id_pk %}" class="btn-access" style="font-size:10px;font-weight:bold;">Open</a>
+                        <a href="{% url 'mdt_live' c.mdt_id_pk %}" class="btn-access" style="font-size:10px;">Live</a>
+                        <a href="{% url 'mdt_pdf' c.mdt_id_pk %}" target="_blank" class="btn-access" style="font-size:10px;">PDF</a>
+                    </td>
+                </tr>
+                {% empty %}<tr><td colspan="7" style="text-align:center;color:#666;padding:18px;">No MDT cases found.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Weekly RT Follow-Up - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>{% if obj %}Weekly RT Review — Week {{ obj.week_number }}{% else %}New Weekly RT Follow-Up Review{% endif %}</span><div style="display:flex;gap:6px;"><a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← RT Hub</a><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div></div>
+    <form method="post" enctype="multipart/form-data" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Week # *</label><input type="number" min="1" name="week_number" value="{{ obj.week_number|default:next_week }}" required></div>
+            <div class="field"><label>Visit Date *</label><input type="date" name="visit_date" value="{{ obj.visit_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Fractions Delivered to Date</label><input type="number" name="fractions_delivered" value="{{ obj.fractions_delivered|default_if_none:'' }}"></div>
+            <div class="field"><label>Dose Delivered to Date (Gy)</label><input type="number" step="0.1" name="dose_delivered_gy" value="{{ obj.dose_delivered_gy|default_if_none:'' }}"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>Weight (kg)</label><input type="number" step="0.1" name="weight_kg" value="{{ obj.weight_kg|default_if_none:'' }}"></div>
+            <div class="field"><label>Feeding Tube</label><select name="feeding_tube">{% for k,v in feeding_choices %}<option value="{{ k }}" {% if obj.feeding_tube == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Linked EBRT</label><select name="ebrt_course"><option value="">—</option>{% for r in ebrt_courses %}<option value="{{ r.ebrt_course_id }}" {% if obj.ebrt_course_id == r.ebrt_course_id %}selected{% endif %}>EBRT #{{ r.course_number }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Linked Brachy</label><select name="brachy_course"><option value="">—</option>{% for b in brachy_courses %}<option value="{{ b.brachy_course_id }}" {% if obj.brachy_course_id == b.brachy_course_id %}selected{% endif %}>Brachy #{{ b.course_number }}</option>{% endfor %}</select></div>
+        </div>
+
+        <h4 style="margin:6px 0;color:#003366;">CTCAE / RTOG Acute Toxicity Grades</h4>
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px;">
+            <div class="field"><label>Mucositis</label><select name="mucositis_grade"><option value="">—</option>{% for k,v in grade_choices %}<option value="{{ k }}" {% if obj.mucositis_grade == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Dermatitis</label><select name="dermatitis_grade"><option value="">—</option>{% for k,v in grade_choices %}<option value="{{ k }}" {% if obj.dermatitis_grade == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Dysphagia</label><select name="dysphagia_grade"><option value="">—</option>{% for k,v in grade_choices %}<option value="{{ k }}" {% if obj.dysphagia_grade == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Pain</label><select name="pain_grade"><option value="">—</option>{% for k,v in grade_choices %}<option value="{{ k }}" {% if obj.pain_grade == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Xerostomia</label><select name="xerostomia_grade"><option value="">—</option>{% for k,v in grade_choices %}<option value="{{ k }}" {% if obj.xerostomia_grade == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Voice</label><select name="voice_grade"><option value="">—</option>{% for k,v in grade_choices %}<option value="{{ k }}" {% if obj.voice_grade == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        </div>
+
+        <div class="form-grid-3" style="margin-bottom:8px;">
+            <label style="padding-top:14px;"><input type="checkbox" name="treatment_interruption" {% if obj.treatment_interruption %}checked{% endif %}> Treatment Interruption / Gap?</label>
+            <div class="field"><label>Gap Days</label><input type="number" name="gap_days" value="{{ obj.gap_days|default_if_none:'' }}"></div>
+            <div class="field"><label>Interruption Reason</label><input type="text" name="interruption_reason" value="{{ obj.interruption_reason|default:'' }}"></div>
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>Free-Text Notes</label><textarea name="notes" rows="3">{{ obj.notes|default:'' }}</textarea></div>
+
+        {% include 'includes/photo_upload_section.html' with section_title="Weekly RT Toxicity / Skin / Mucosa Pictures" default_category="toxicity" default_category_label="Toxicity / Reaction Picture" %}
+
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save Weekly Review</button>
+    </form>
+</div>
+{% endblock %}

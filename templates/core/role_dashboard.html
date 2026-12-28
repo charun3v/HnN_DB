@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Roles & Privileges{% endblock %}
+{% block content %}
+<div class="section-box">
+    <div class="section-head"><span>🛡️ Roles &amp; Granular Permissions</span></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Role</th><th>Description</th><th>MDT Approve</th><th>Mark Not Done</th><th>Delete</th><th>Manage Users</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for r in roles %}
+                <tr>
+                    <td><strong>{{ r.role_name }}</strong></td>
+                    <td>{{ r.role_description|default:'—' }}</td>
+                    <td>{% if r.cap_mdt_approve %}✓{% else %}—{% endif %}</td>
+                    <td>{% if r.cap_mdt_mark_not_done %}✓{% else %}—{% endif %}</td>
+                    <td>{% if r.cap_delete_records %}✓{% else %}—{% endif %}</td>
+                    <td>{% if r.cap_manage_users %}✓{% else %}—{% endif %}</td>
+                    <td><a href="{% url 'role_edit' r.role_id %}" class="btn-access" style="font-size:11px;">Edit Flags</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

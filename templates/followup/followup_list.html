@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Follow-Up - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>7. Longitudinal Follow-Up &amp; Surveillance</span><a href="{% url 'followup_create' patient.mr_no %}" class="btn-access" style="background:#003366;color:#fff;font-size:11px;">+ New Follow-Up Visit</a></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Vital</th><th>Disease Status</th><th>Recurrence?</th><th>Next FU</th><th>Notes</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for r in records %}
+                <tr><td><strong>{{ r.follow_up_date }}</strong></td><td>{{ r.vital_status }}</td><td>{{ r.disease_status|default:'—' }}</td><td>{% if r.recurrence_detected %}<strong style="color:#b00000;">Yes ({{ r.date_of_recurrence|default:'' }})</strong>{% else %}No{% endif %}</td><td>{{ r.next_follow_up_date|default:'—' }}</td><td>{{ r.notes|default:'—'|truncatechars:80 }}</td><td><a href="{% url 'followup_edit' patient.mr_no r.follow_up_status_id %}" class="btn-access" style="font-size:10px;">Open / Photos</a></td></tr>
+                {% empty %}<tr><td colspan="7" style="text-align:center;color:#666;padding:18px;">No follow-up visits recorded yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

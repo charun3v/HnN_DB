@@ -1,0 +1,50 @@
+<div class="section-box" style="margin-top: 10px;">
+    <div class="section-head">
+        <span>📷 {{ section_title|default:"Pictures / Clinical Photos" }}</span>
+        <span style="font-size: 11px; font-weight: normal; color: #555;">{{ photos|length }} uploaded</span>
+    </div>
+    <div class="section-body">
+        <div class="form-grid-3" style="align-items: end; margin-bottom: 8px;">
+            <div class="field">
+                <label>Upload Picture(s)</label>
+                <input type="file" name="{{ field_name|default:'photos' }}" multiple accept="image/*">
+            </div>
+            <div class="field">
+                <label>Caption (optional)</label>
+                <input type="text" name="{{ field_name|default:'photos' }}_caption" placeholder="e.g. Pre-op view / Plan screenshot">
+            </div>
+            <div class="field">
+                <label>Category</label>
+                <select name="{{ field_name|default:'photos' }}_category">
+                    <option value="{{ default_category|default:'clinical' }}">{{ default_category_label|default:'Clinical Picture' }}</option>
+                    <option value="plan">Treatment / Brachy Plan Picture</option>
+                    <option value="intraop">Intra-operative Picture</option>
+                    <option value="toxicity">Toxicity / Reaction Picture</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+        </div>
+        {% if photos %}
+        <div class="photo-grid">
+            {% for ph in photos %}
+            <div class="photo-card">
+                <a href="{% url 'clinical_photo_view' ph.photo_id %}" target="_blank">
+                    <img src="{% url 'clinical_photo_view' ph.photo_id %}" alt="{{ ph.caption|default:ph.filename }}">
+                </a>
+                <div style="margin-top: 4px; word-break: break-word;">
+                    <strong>{{ ph.get_photo_category_display }}</strong><br>
+                    {{ ph.caption|default:ph.filename }}
+                </div>
+                <form method="post" action="{% url 'clinical_photo_delete' ph.photo_id %}" style="margin-top: 4px;" onsubmit="return confirm('Remove this photo?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn-access" style="font-size: 10px; padding: 1px 6px; color: #b00000;">Remove</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            <div style="font-size: 11px; color: #666;">No photos attached yet. Select image file(s) and click Save.</div>
+        {% endif %}
+    </div>
+</div>

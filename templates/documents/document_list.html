@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Documents & Photos - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>📁 Upload Report / Document</span></div>
+    <form method="post" enctype="multipart/form-data" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="align-items:end;">
+            <div class="field"><label>Category</label><select name="category">{% for k, v in categories %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Title</label><input type="text" name="title" placeholder="Report title"></div>
+            <div class="field"><label>File *</label><input type="file" name="file" required></div>
+            <div><button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Upload Document</button></div>
+        </div>
+    </form>
+</div>
+<div class="section-box">
+    <div class="section-head"><span>Uploaded Documents ({{ documents|length }})</span></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Category</th><th>Title</th><th>Size</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for d in documents %}
+                <tr>
+                    <td>{{ d.uploaded_on|date:'d-M-Y H:i' }}</td>
+                    <td>{{ d.get_category_display }}</td>
+                    <td>{{ d.title }}</td>
+                    <td>{{ d.file_size_formatted }}</td>
+                    <td style="display:flex;gap:4px;">
+                        <a href="{% url 'document_download' d.document_id %}?inline=1" target="_blank" class="btn-access" style="font-size:10px;">View</a>
+                        <a href="{% url 'document_download' d.document_id %}" class="btn-access" style="font-size:10px;">Download</a>
+                        <form method="post" action="{% url 'document_delete' d.document_id %}" onsubmit="return confirm('Delete document?');">{% csrf_token %}<button class="btn-access" style="font-size:10px;color:#b00000;">Delete</button></form>
+                    </td>
+                </tr>
+                {% empty %}<tr><td colspan="5" style="color:#666;">No documents uploaded yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="section-box">
+    <div class="section-head"><span>All Module Pictures ({{ photos|length }})</span></div>
+    <div class="section-body">
+        {% if photos %}
+        <div class="photo-grid">
+            {% for ph in photos %}
+            <div class="photo-card">
+                <a href="{% url 'clinical_photo_view' ph.photo_id %}" target="_blank"><img src="{% url 'clinical_photo_view' ph.photo_id %}" alt=""></a>
+                <div style="margin-top:3px;"><strong>{{ ph.get_module_display }}</strong><br>{{ ph.get_photo_category_display }}<br>{{ ph.caption|default:ph.filename }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}<span style="color:#666;">No module pictures uploaded yet.</span>{% endif %}
+    </div>
+</div>
+{% endblock %}

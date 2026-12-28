@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}MDT History - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head">
+        <span>🏛️ MDT History for {{ patient.pt_name }}</span>
+        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">{% if open_mdt %}Open Active MDT ({{ open_mdt.mdt_id }}){% else %}+ New MDT Discussion{% endif %}</a>
+    </div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>MDT ID</th><th>Date</th><th>Purpose</th><th>Phase</th><th>Status</th><th>Consensus / Reason</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for c in cases %}
+                <tr>
+                    <td><strong>{{ c.mdt_id }}</strong></td>
+                    <td>{{ c.date_mdt_conducted|default:c.date_mdt_planned|default:'—' }}</td>
+                    <td>{{ c.purpose|default:'—' }}</td>
+                    <td>{{ c.phase_tag|default:'—' }}</td>
+                    <td><span class="{% if c.status == 'Approved' %}badge-approved{% elif c.status == 'Not Done' %}badge-not-done{% else %}badge-mdt-open{% endif %}">{{ c.status }}</span></td>
+                    <td>{% if c.status == 'Not Done' %}<em>Not Done:</em> {{ c.not_done_reason }}{% else %}{{ c.consensus|default:'—'|truncatechars:140 }}{% endif %}</td>
+                    <td><a href="{% url 'mdt_detail' c.mdt_id_pk %}" class="btn-access" style="font-size:10px;">Open</a> <a href="{% url 'mdt_pdf' c.mdt_id_pk %}" target="_blank" class="btn-access" style="font-size:10px;">PDF</a></td>
+                </tr>
+                {% empty %}<tr><td colspan="7" style="text-align:center;color:#666;padding:18px;">No MDT discussions recorded yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

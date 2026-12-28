@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Search Patients{% endblock %}
+{% block content %}
+<div class="section-box">
+    <div class="section-head">
+        <span>🔍 Search Patients</span>
+        <a href="{% url 'patient_register' %}" class="btn-access" style="background:#003366;color:#fff;">➕ Register New Patient</a>
+    </div>
+    <div class="section-body">
+        <form method="get" style="display:flex;gap:8px;margin-bottom:12px;">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search by MR No., Patient Name, or Phone..." style="width:360px;padding:5px 8px;border:1px solid #8a9ab0;">
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Search</button>
+            {% if query %}<a href="{% url 'patient_search' %}" class="btn-access">Clear</a>{% endif %}
+        </form>
+        <table class="data-table">
+            <thead><tr><th>MR No.</th><th>Patient Name</th><th>Age / Sex</th><th>Phone</th><th>District / State</th><th>Consultant</th><th>Diagnosis</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for p in patients %}
+                <tr>
+                    <td><span class="mr-badge">{{ p.mr_no }}</span></td>
+                    <td><a href="{% url 'patient_dashboard' p.mr_no %}" class="pt-link">{{ p.pt_name }}</a></td>
+                    <td>{{ p.age|default:'—' }}y / {{ p.sex }}</td>
+                    <td>{{ p.phone }}</td>
+                    <td>{{ p.district.district_name|default:'—' }}, {{ p.state.state_name|default:'—' }}</td>
+                    <td>{{ p.primary_consultant.consultant_name|default:'—' }}</td>
+                    <td>{{ p.diagnosis_display }}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="{% url 'patient_dashboard' p.mr_no %}" class="btn-access" style="font-size:10px;">Dashboard</a>
+                        <a href="{% url 'mdt_launch' p.mr_no %}" class="btn-access btn-mdt" style="font-size:10px;">MDT</a>
+                        <a href="{% url 'patient_summary' p.mr_no %}" class="btn-access" style="font-size:10px;">Summary</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" style="text-align:center;color:#666;padding:18px;">No matching patients found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

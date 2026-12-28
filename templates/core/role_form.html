@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Edit Role: {{ role.role_name }}{% endblock %}
+{% block content %}
+<div class="section-box" style="max-width:680px;margin:0 auto;">
+    <div class="section-head"><span>Edit Role: {{ role.role_name }}</span><a href="{% url 'role_dashboard' %}" class="btn-access">← Back</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="field" style="margin-bottom:10px;"><label>Description</label><input type="text" name="role_description" value="{{ role.role_description|default:'' }}"></div>
+        <div class="form-grid-3" style="margin-bottom:14px;">
+            {% for fname, flabel, val in cap_fields %}
+            <label style="font-size:12px;"><input type="checkbox" name="{{ fname }}" {% if val %}checked{% endif %}> {{ flabel }}</label>
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Save Permissions</button>
+    </form>
+</div>
+{% endblock %}

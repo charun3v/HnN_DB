@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}EBRT Course - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>{% if course %}EBRT Course #{{ course.course_number }}{% else %}New EBRT Course{% endif %}</span><div style="display:flex;gap:6px;"><a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← RT Hub</a><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div></div>
+    <form method="post" enctype="multipart/form-data" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Intent</label><select name="intent"><option value="">—</option>{% for i in intents %}<option value="{{ i.intent_id }}" {% if course.intent_id == i.intent_id %}selected{% endif %}>{{ i.intent_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Technique</label><select name="technique"><option value="">—</option>{% for t in techniques %}<option value="{{ t.technique_id }}" {% if course.technique_id == t.technique_id %}selected{% endif %}>{{ t.technique_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Centre</label><select name="treatment_centre"><option value="">—</option>{% for c in centres %}<option value="{{ c.centre_id }}" {% if course.treatment_centre_id == c.centre_id %}selected{% endif %}>{{ c.centre_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Machine</label><select name="rt_machine"><option value="">—</option>{% for m in machines %}<option value="{{ m.machine_id }}" {% if course.rt_machine_id == m.machine_id %}selected{% endif %}>{{ m.machine_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Simulation Date</label><input type="date" name="sim_date" value="{{ course.sim_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Start Date</label><input type="date" name="start_date" value="{{ course.start_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>End Date</label><input type="date" name="end_date" value="{{ course.end_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Status</label><select name="status">{% for k,v in status_choices %}<option value="{{ k }}" {% if course.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Planned Total Dose (Gy)</label><input type="number" step="0.1" name="planned_dose_gy" value="{{ course.planned_dose_gy|default_if_none:'' }}"></div>
+            <div class="field"><label>Delivered Dose (Gy)</label><input type="number" step="0.1" name="delivered_dose_gy" value="{{ course.delivered_dose_gy|default_if_none:'' }}"></div>
+            <div class="field"><label>Dose / Fraction (Gy)</label><input type="number" step="0.01" name="dose_per_fraction_gy" value="{{ course.dose_per_fraction_gy|default_if_none:'' }}"></div>
+            <div class="field"><label>Fractions (Delivered / Planned)</label><div style="display:flex;gap:4px;"><input type="number" name="fractions_delivered" placeholder="Del" value="{{ course.fractions_delivered|default_if_none:'' }}"><input type="number" name="fractions_planned" placeholder="Plan" value="{{ course.fractions_planned|default_if_none:'' }}"></div></div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:8px;">
+            <label style="padding-top:14px;"><input type="checkbox" name="concurrent_chemo_given" {% if course.concurrent_chemo_given %}checked{% endif %}> Concurrent Systemic Therapy Given?</label>
+            <div class="field"><label>Compliance / Interruption Reason</label><select name="compliance_reason"><option value="">—</option>{% for cr in compliance_reasons %}<option value="{{ cr.reason_id }}" {% if course.compliance_reason_id == cr.reason_id %}selected{% endif %}>{{ cr.reason_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Compliance Notes</label><input type="text" name="compliance_notes" value="{{ course.compliance_notes|default:'' }}"></div>
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>EBRT Notes</label><textarea name="notes" rows="2">{{ course.notes|default:'' }}</textarea></div>
+
+        {% include 'includes/photo_upload_section.html' with section_title="EBRT Setup / Clinical / Plan Pictures" default_category="clinical" default_category_label="Clinical Picture" %}
+
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save EBRT Course</button>
+    </form>
+</div>
+{% endblock %}

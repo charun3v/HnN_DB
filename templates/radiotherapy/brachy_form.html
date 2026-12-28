@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Brachytherapy - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>{% if course %}Brachytherapy Course #{{ course.course_number }}{% else %}New Head &amp; Neck Brachytherapy Course{% endif %}</span><div style="display:flex;gap:6px;"><a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← RT Hub</a><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div></div>
+    <form method="post" enctype="multipart/form-data" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Timing Relative to EBRT</label><select name="timing_relative_to_ebrt">{% for k,v in timing_choices %}<option value="{{ k }}" {% if course.timing_relative_to_ebrt == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Linked EBRT Course (optional)</label><select name="linked_ebrt"><option value="">— Standalone / None —</option>{% for r in ebrt_courses %}<option value="{{ r.ebrt_course_id }}" {% if course.linked_ebrt_id == r.ebrt_course_id %}selected{% endif %}>EBRT #{{ r.course_number }} ({{ r.planned_dose_gy|default:'—' }} Gy)</option>{% endfor %}</select></div>
+            <div class="field"><label>Target Site</label><input type="text" name="site" value="{{ course.site|default:'' }}" placeholder="e.g. Oral Tongue, Buccal Mucosa"></div>
+            <div class="field"><label>Technique</label><input type="text" name="technique" value="{{ course.technique|default:'' }}" placeholder="e.g. Interstitial HDR, Surface Mould"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Number of Planes (1, 2, 3, ...) *</label><input type="number" min="1" max="20" name="number_of_planes" value="{{ course.number_of_planes|default:1 }}" required></div>
+            <div class="field"><label>Total Dose Prescribed (Gy)</label><input type="number" step="0.1" name="dose_prescribed_gy" value="{{ course.dose_prescribed_gy|default_if_none:'' }}"></div>
+            <div class="field"><label>Dose / Fraction (Gy)</label><input type="number" step="0.1" name="dose_per_fraction_gy" value="{{ course.dose_per_fraction_gy|default_if_none:'' }}"></div>
+            <div class="field"><label>Fractions (Delivered / Planned)</label><div style="display:flex;gap:4px;"><input type="number" name="fractions_delivered" placeholder="Del" value="{{ course.fractions_delivered|default_if_none:'' }}"><input type="number" name="fractions_planned" placeholder="Plan" value="{{ course.fractions_planned|default_if_none:'' }}"></div></div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:8px;">
+            <div class="field"><label>Start Date</label><input type="date" name="start_date" value="{{ course.start_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>End Date</label><input type="date" name="end_date" value="{{ course.end_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Status</label><select name="status">{% for k,v in status_choices %}<option value="{{ k }}" {% if course.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;"><label>Notes</label><textarea name="notes" rows="2">{{ course.notes|default:'' }}</textarea></div>
+
+        <div class="form-grid-2">
+            <div class="section-box">
+                <div class="section-head"><span>📷 Clinical Pictures ({{ clinical_photos|length }})</span></div>
+                <div class="section-body">
+                    <div class="field" style="margin-bottom:6px;"><label>Upload Clinical Picture(s)</label><input type="file" name="clinical_photos" multiple accept="image/*"></div>
+                    <div class="field" style="margin-bottom:6px;"><label>Caption</label><input type="text" name="clinical_photos_caption" placeholder="e.g. Catheter placement view"></div>
+                    <input type="hidden" name="clinical_photos_category" value="clinical">
+                    <div class="photo-grid">
+                        {% for ph in clinical_photos %}
+                        <div class="photo-card"><a href="{% url 'clinical_photo_view' ph.photo_id %}" target="_blank"><img src="{% url 'clinical_photo_view' ph.photo_id %}" alt=""></a><div>{{ ph.caption|default:ph.filename }}</div></div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="section-box">
+                <div class="section-head"><span>📐 Treatment Plan Pictures ({{ plan_photos|length }})</span></div>
+                <div class="section-body">
+                    <div class="field" style="margin-bottom:6px;"><label>Upload Plan Picture(s)</label><input type="file" name="plan_photos" multiple accept="image/*"></div>
+                    <div class="field" style="margin-bottom:6px;"><label>Caption</label><input type="text" name="plan_photos_caption" placeholder="e.g. Isodose / DVH screenshot"></div>
+                    <input type="hidden" name="plan_photos_category" value="plan">
+                    <div class="photo-grid">
+                        {% for ph in plan_photos %}
+                        <div class="photo-card"><a href="{% url 'clinical_photo_view' ph.photo_id %}" target="_blank"><img src="{% url 'clinical_photo_view' ph.photo_id %}" alt=""></a><div>{{ ph.caption|default:ph.filename }}</div></div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save Brachytherapy</button>
+    </form>
+</div>
+{% endblock %}

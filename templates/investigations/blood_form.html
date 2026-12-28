@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Blood Investigation - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:900px;margin:0 auto;">
+    <div class="section-head"><span>Blood / Lab Investigation</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-3" style="margin-bottom:8px;">
+            <div class="field"><label>Test Date *</label><input type="date" name="test_date" value="{{ obj.test_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Phase</label><select name="phase_tag"><option value="">—</option>{% for p in phase_tags %}<option value="{{ p.phase_id }}" {% if obj.phase_tag_id == p.phase_id or not obj and default_phase and default_phase.phase_id == p.phase_id %}selected{% endif %}>{{ p.phase_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Lab Ref No.</label><input type="text" name="lab_reference_no" value="{{ obj.lab_reference_no|default:'' }}"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Hb (g/dL)</label><input type="number" step="0.1" name="hb" value="{{ obj.hb|default_if_none:'' }}"></div>
+            <div class="field"><label>TC (/uL)</label><input type="number" step="1" name="tc" value="{{ obj.tc|default_if_none:'' }}"></div>
+            <div class="field"><label>ANC (/uL)</label><input type="number" step="1" name="anc" value="{{ obj.anc|default_if_none:'' }}"></div>
+            <div class="field"><label>Platelet (lakhs/uL)</label><input type="number" step="0.01" name="platelet" value="{{ obj.platelet|default_if_none:'' }}"></div>
+            <div class="field"><label>Urea (mg/dL)</label><input type="number" step="0.1" name="serum_urea" value="{{ obj.serum_urea|default_if_none:'' }}"></div>
+            <div class="field"><label>Creatinine (mg/dL)</label><input type="number" step="0.01" name="serum_creatinine" value="{{ obj.serum_creatinine|default_if_none:'' }}"></div>
+            <div class="field"><label>Albumin (g/dL)</label><input type="number" step="0.1" name="serum_albumin" value="{{ obj.serum_albumin|default_if_none:'' }}"></div>
+            <div class="field"><label>TSH (mIU/L)</label><input type="number" step="0.01" name="tsh" value="{{ obj.tsh|default_if_none:'' }}"></div>
+            <div class="field"><label>SGOT (U/L)</label><input type="number" step="0.1" name="sgot" value="{{ obj.sgot|default_if_none:'' }}"></div>
+            <div class="field"><label>SGPT (U/L)</label><input type="number" step="0.1" name="sgpt" value="{{ obj.sgpt|default_if_none:'' }}"></div>
+            <div class="field"><label>ALP (U/L)</label><input type="number" step="0.1" name="alp" value="{{ obj.alp|default_if_none:'' }}"></div>
+            <div class="field"><label>Sodium / Potassium</label><div style="display:flex;gap:4px;"><input type="number" step="0.1" name="serum_sodium" placeholder="Na" value="{{ obj.serum_sodium|default_if_none:'' }}"><input type="number" step="0.01" name="serum_potassium" placeholder="K" value="{{ obj.serum_potassium|default_if_none:'' }}"></div></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;"><label>Details / Impression</label><textarea name="impression" rows="2">{{ obj.impression|default:'' }}</textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Blood Lab</button>
+    </form>
+</div>
+{% endblock %}

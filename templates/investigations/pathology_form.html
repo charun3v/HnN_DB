@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Pathology Report - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:900px;margin:0 auto;">
+    <div class="section-head"><span>Pathology / Cytology Report</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Report Date *</label><input type="date" name="path_date" value="{{ obj.path_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Phase</label><select name="phase_tag"><option value="">—</option>{% for p in phase_tags %}<option value="{{ p.phase_id }}" {% if obj.phase_tag_id == p.phase_id or not obj and default_phase and default_phase.phase_id == p.phase_id %}selected{% endif %}>{{ p.phase_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Specimen</label><select name="specimen"><option value="">—</option>{% for s in specimens %}<option value="{{ s.specimen_id }}" {% if obj.specimen_id == s.specimen_id %}selected{% endif %}>{{ s.specimen_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Test Type</label><select name="path_type"><option value="">—</option>{% for t in path_types %}<option value="{{ t.path_type_id }}" {% if obj.path_type_id == t.path_type_id %}selected{% endif %}>{{ t.path_type_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Biopsy Site</label><select name="biopsy_site"><option value="">—</option>{% for b in biopsy_sites %}<option value="{{ b.biopsy_site_id }}" {% if obj.biopsy_site_id == b.biopsy_site_id %}selected{% endif %}>{{ b.biopsy_site_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>FNAC Site</label><select name="fnac_site"><option value="">—</option>{% for f in fnac_sites %}<option value="{{ f.fnac_site_id }}" {% if obj.fnac_site_id == f.fnac_site_id %}selected{% endif %}>{{ f.fnac_site_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Histology</label><select name="histology"><option value="">—</option>{% for h in histologies %}<option value="{{ h.histology_id }}" {% if obj.histology_id == h.histology_id %}selected{% endif %}>{{ h.histology_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Grade</label><select name="grade"><option value="">—</option>{% for g in grades %}<option value="{{ g.grade_id }}" {% if obj.grade_id == g.grade_id %}selected{% endif %}>{{ g.grade_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>DOI (mm)</label><input type="number" step="0.1" name="doi_mm" value="{{ obj.doi_mm|default_if_none:'' }}"></div>
+            <div class="field"><label>PNI</label><select name="pni"><option value="">—</option><option value="True" {% if obj.pni == True %}selected{% endif %}>Present</option><option value="False" {% if obj.pni == False %}selected{% endif %}>Absent</option></select></div>
+            <div class="field"><label>LVI</label><select name="lvi"><option value="">—</option><option value="True" {% if obj.lvi == True %}selected{% endif %}>Present</option><option value="False" {% if obj.lvi == False %}selected{% endif %}>Absent</option></select></div>
+            <div class="field"><label>ENE</label><select name="ene"><option value="">—</option><option value="True" {% if obj.ene == True %}selected{% endif %}>Present</option><option value="False" {% if obj.ene == False %}selected{% endif %}>Absent</option></select></div>
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>Microscopic Details</label><textarea name="details" rows="3">{{ obj.details|default:'' }}</textarea></div>
+        <div class="field" style="margin-bottom:10px;"><label>Impression</label><textarea name="impression" rows="2">{{ obj.impression|default:'' }}</textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Pathology</button>
+    </form>
+</div>
+{% endblock %}

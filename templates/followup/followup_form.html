@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Follow-Up Visit - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>Follow-Up Visit</span><div style="display:flex;gap:6px;"><a href="{% url 'followup_list' patient.mr_no %}" class="btn-access" style="font-size:11px;">← All Visits</a><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div></div>
+    <form method="post" enctype="multipart/form-data" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Follow-Up Date *</label><input type="date" name="follow_up_date" value="{{ rec.follow_up_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Next Follow-Up Date</label><input type="date" name="next_follow_up_date" value="{{ rec.next_follow_up_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Contact Type</label><select name="contact_type"><option value="">—</option>{% for c in contact_types %}<option value="{{ c.contact_type_id }}" {% if rec.contact_type_id == c.contact_type_id %}selected{% endif %}>{{ c.contact_type }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Vital Status</label><select name="vital_status"><option value="Alive" {% if rec.vital_status == 'Alive' or not rec %}selected{% endif %}>Alive</option><option value="Dead" {% if rec.vital_status == 'Dead' %}selected{% endif %}>Deceased</option><option value="LTFU" {% if rec.vital_status == 'LTFU' %}selected{% endif %}>Lost to Follow-Up</option></select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Disease Status</label><select name="disease_status"><option value="">—</option>{% for d in disease_statuses %}<option value="{{ d.disease_status_id }}" {% if rec.disease_status_id == d.disease_status_id %}selected{% endif %}>{{ d.status_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Response Status</label><select name="response_status"><option value="">—</option>{% for rs in response_statuses %}<option value="{{ rs.response_id }}" {% if rec.response_status_id == rs.response_id %}selected{% endif %}>{{ rs.response_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Date of Death (if deceased)</label><input type="date" name="date_of_death" value="{{ rec.date_of_death|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Cause of Death</label><select name="cause_of_death"><option value="">—</option>{% for cd in causes_of_death %}<option value="{{ cd.cause_of_death_id }}" {% if rec.cause_of_death_id == cd.cause_of_death_id %}selected{% endif %}>{{ cd.cause_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <label style="padding-top:14px;"><input type="checkbox" name="recurrence_detected" {% if rec.recurrence_detected %}checked{% endif %}> Recurrence Detected?</label>
+            <div class="field"><label>Date of Recurrence</label><input type="date" name="date_of_recurrence" value="{{ rec.date_of_recurrence|date:'Y-m-d'|default:'' }}"></div>
+            <label style="padding-top:14px;"><input type="checkbox" name="recurrence_local" {% if rec.recurrence_local %}checked{% endif %}> Local &nbsp; <input type="checkbox" name="recurrence_nodal" {% if rec.recurrence_nodal %}checked{% endif %}> Nodal &nbsp; <input type="checkbox" name="recurrence_distant" {% if rec.recurrence_distant %}checked{% endif %}> Distant</label>
+            <label style="padding-top:14px;"><input type="checkbox" name="second_primary" {% if rec.second_primary %}checked{% endif %}> Second Primary?</label>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:8px;">
+            <div class="field"><label>Swallowing / Speech Status</label><div style="display:flex;gap:6px;"><input type="text" name="swallowing_status" placeholder="Swallowing" value="{{ rec.swallowing_status|default:'' }}"><input type="text" name="speech_voice_status" placeholder="Speech/Voice" value="{{ rec.speech_voice_status|default:'' }}"></div></div>
+            <div class="field"><label>Late Toxicity / Notes</label><input type="text" name="notes" value="{{ rec.notes|default:'' }}"></div>
+        </div>
+
+        {% include 'includes/photo_upload_section.html' with section_title="Follow-Up Clinical Pictures" default_category="clinical" default_category_label="Clinical Picture" %}
+
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save Follow-Up</button>
+    </form>
+</div>
+{% endblock %}

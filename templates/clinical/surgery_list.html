@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Surgeries - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>4. Surgeries (Multiple Surgeries Allowed)</span><a href="{% url 'surgery_create' patient.mr_no %}" class="btn-access" style="background:#003366;color:#fff;font-size:11px;">+ Add Surgery</a></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Procedure</th><th>Intent</th><th>Neck Dissection</th><th>Margin / DOI</th><th>PNI / LVI / ENE</th><th>Nodes (+/Ex)</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for s in surgeries %}
+                <tr>
+                    <td>{{ s.surgery_date|default:'—' }}</td>
+                    <td><strong>{{ s.procedure_name }}</strong></td>
+                    <td>{{ s.surgical_intent|default:'—' }}</td>
+                    <td>{{ s.neck_dissection_type|default:'—' }} {{ s.neck_levels_dissected|default:'' }}</td>
+                    <td>{{ s.margin_status|default:'—' }} / {{ s.doi_mm|default:'—' }} mm</td>
+                    <td>{{ s.pni|default:'—' }} / {{ s.lvi|default:'—' }} / {{ s.ene|default:'—' }}</td>
+                    <td>{{ s.nodes_positive|default:0 }} / {{ s.nodes_examined|default:0 }}</td>
+                    <td><a href="{% url 'surgery_edit' patient.mr_no s.surgery_id %}" class="btn-access" style="font-size:10px;">Open / Photos</a></td>
+                </tr>
+                {% empty %}<tr><td colspan="8" style="color:#666;text-align:center;padding:18px;">No surgeries recorded yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Imaging Investigation - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:860px;margin:0 auto;">
+    <div class="section-head"><span>Imaging / Radiology (Simple Form)</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Imaging Date *</label><input type="date" name="imaging_date" value="{{ obj.imaging_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Modality</label><select name="imaging_type"><option value="">—</option>{% for t in imaging_types %}<option value="{{ t.imaging_type_id }}" {% if obj.imaging_type_id == t.imaging_type_id %}selected{% endif %}>{{ t.imaging_type_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Phase / Timepoint</label><select name="phase_tag"><option value="">—</option>{% for p in phase_tags %}<option value="{{ p.phase_id }}" {% if obj.phase_tag_id == p.phase_id or not obj and default_phase and default_phase.phase_id == p.phase_id %}selected{% endif %}>{{ p.phase_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Lab / Scan Ref No.</label><input type="text" name="lab_reference_no" value="{{ obj.lab_reference_no|default:'' }}"></div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:8px;">
+            <div class="field">
+                <label>Anatomical Site(s)</label>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px;border:1px solid #ccc;background:#fafafa;">
+                    {% for s in imaging_sites %}
+                    <label style="font-weight:normal;font-size:11px;"><input type="checkbox" name="imaging_sites" value="{{ s.imaging_site_id }}" {% if s.imaging_site_id in selected_sites %}checked{% endif %}> {{ s.imaging_site_name }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div style="display:grid;gap:6px;">
+                <div class="field"><label>Other Modality (if applicable)</label><input type="text" name="other_modality" value="{{ obj.other_modality|default:'' }}"></div>
+                <div class="field"><label>Largest Lesion Size (optional)</label><input type="text" name="largest_lesion_mm" value="{{ obj.largest_lesion_mm|default:'' }}" placeholder="e.g. 32 x 24 x 15 mm"></div>
+                <div class="field"><label>Nodal Summary (optional)</label><input type="text" name="nodal_summary" value="{{ obj.nodal_summary|default:'' }}" placeholder="e.g. Right level II 18mm necrotic"></div>
+            </div>
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>Findings / Details</label><textarea name="details" rows="4">{{ obj.details|default:'' }}</textarea></div>
+        <div class="field" style="margin-bottom:10px;"><label>Impression</label><textarea name="impression" rows="3">{{ obj.impression|default:'' }}</textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Imaging</button>
+    </form>
+</div>
+{% endblock %}

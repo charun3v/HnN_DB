@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Live MDT Presentation - {{ case.mdt_id }}{% endblock %}
+{% block content %}
+<div style="background:#0f172a;color:#fff;padding:16px;border-radius:4px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:12px;">
+        <div>
+            <div style="font-size:20px;font-weight:bold;">{{ patient.pt_name }} <span style="color:#93c5fd;">[{{ patient.mr_no }}]</span></div>
+            <div style="font-size:13px;color:#cbd5e1;">{{ patient.age|default:'—' }} yrs / {{ patient.sex }} | {{ patient.diagnosis_display }} | <strong>{{ case.mdt_id }}</strong> ({{ case.purpose|default:'MDT' }})</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <a href="{% url 'mdt_detail' case.mdt_id_pk %}" class="btn-access">← Edit Consensus</a>
+            <a href="{% url 'mdt_pdf' case.mdt_id_pk %}" target="_blank" class="btn-access">📄 PDF</a>
+        </div>
+    </div>
+    <div class="form-grid-2">
+        <div style="background:#1e293b;padding:12px;border-radius:3px;">
+            <h4 style="margin:0 0 6px;color:#93c5fd;">Clinical Summary &amp; Lesions</h4>
+            <p style="font-size:13px;white-space:pre-line;">{{ case.clinical_summary|default:'No summary entered.' }}</p>
+            {% if latest_enc %}
+                <div style="font-size:12px;color:#e2e8f0;margin-top:8px;">
+                    <strong>Latest Encounter ({{ latest_enc.encounter_date }}):</strong>
+                    {% for l in latest_enc.active_lesions %}<div>• Lesion #{{ l.lesion_number }}: {{ l.site }} ({{ l.dimensions_display }})</div>{% endfor %}
+                    <div style="margin-top:4px;">SVG Regions Marked: {{ latest_enc.active_svg_findings.count }}</div>
+                </div>
+            {% endif %}
+        </div>
+        <div style="background:#1e293b;padding:12px;border-radius:3px;">
+            <h4 style="margin:0 0 6px;color:#86efac;">MDT Consensus ({{ case.status }})</h4>
+            <p style="font-size:14px;white-space:pre-line;">{{ case.consensus|default:'Pending discussion...' }}</p>
+            <div style="margin-top:10px;font-size:12px;color:#cbd5e1;"><strong>Quorum:</strong> {{ quorum.status_label }}</div>
+        </div>
+    </div>
+    <div class="form-grid-2" style="margin-top:12px;">
+        <div style="background:#1e293b;padding:12px;border-radius:3px;">
+            <h4 style="margin:0 0 6px;color:#fde68a;">Recent Imaging &amp; Pathology</h4>
+            {% for im in imaging %}<div style="font-size:12px;margin-bottom:4px;">• <strong>{{ im.imaging_date }} {{ im.imaging_type|default:'Scan' }}</strong>: {{ im.impression|default:im.details|truncatechars:140 }}</div>{% empty %}<div style="font-size:12px;color:#94a3b8;">No imaging.</div>{% endfor %}
+            {% for p in pathology %}<div style="font-size:12px;margin-bottom:4px;">• <strong>{{ p.path_date }} {{ p.specimen|default:'Path' }}</strong>: {{ p.histology|default:'' }} {{ p.impression|default:p.details|truncatechars:140 }}</div>{% endfor %}
+        </div>
+        <div style="background:#1e293b;padding:12px;border-radius:3px;">
+            <h4 style="margin:0 0 6px;color:#fca5a5;">Treatment Timeline</h4>
+            {% for n in nast %}<div style="font-size:12px;">• NAST: {{ n.regimen|default:n.regimen_other }} ({{ n.status }})</div>{% endfor %}
+            {% for s in surgeries %}<div style="font-size:12px;">• Surgery ({{ s.surgery_date|default:'—' }}): {{ s.procedure_name }}</div>{% endfor %}
+            {% for r in ebrt %}<div style="font-size:12px;">• EBRT: {{ r.delivered_dose_gy|default:r.planned_dose_gy|default:'—' }} Gy ({{ r.status }})</div>{% endfor %}
+            {% for b in brachy %}<div style="font-size:12px;">• Brachy: {{ b.number_of_planes }} plane(s), {{ b.dose_prescribed_gy|default:'—' }} Gy ({{ b.get_timing_relative_to_ebrt_display }})</div>{% endfor %}
+        </div>
+    </div>
+    {% if photos %}
+    <div style="margin-top:12px;background:#1e293b;padding:12px;border-radius:3px;">
+        <h4 style="margin:0 0 8px;color:#e2e8f0;">Uploaded Clinical &amp; Plan Pictures</h4>
+        <div class="photo-grid">
+            {% for ph in photos %}
+            <div style="width:180px;background:#0f172a;padding:4px;border:1px solid #334155;">
+                <a href="{% url 'clinical_photo_view' ph.photo_id %}" target="_blank"><img src="{% url 'clinical_photo_view' ph.photo_id %}" style="width:100%;height:125px;object-fit:cover;"></a>
+                <div style="font-size:10px;color:#cbd5e1;margin-top:3px;">{{ ph.get_module_display }} — {{ ph.caption|default:ph.get_photo_category_display }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

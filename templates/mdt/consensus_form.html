@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}{{ case.mdt_id }} - MDT Consensus{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+    <div>
+        <strong style="font-size:15px;color:#003366;">{{ case.mdt_id }}</strong>
+        <span class="{{ lock_info.badge_class }}" style="margin-left:6px;">{{ lock_info.badge_text }}</span>
+        <span class="{% if quorum.quorum_met %}badge-approved{% else %}badge-mdt-open{% endif %}" style="margin-left:6px;">{{ quorum.status_label }}</span>
+    </div>
+    <div style="display:flex;gap:6px;">
+        <a href="{% url 'mdt_live' case.mdt_id_pk %}" class="btn-access" style="background:#0f172a;color:#fff;font-weight:bold;">📺 Live Presentation</a>
+        <a href="{% url 'mdt_pdf' case.mdt_id_pk %}" target="_blank" class="btn-access">📄 MDT PDF Report</a>
+    </div>
+</div>
+
+{% if case.status == 'Not Done' %}
+<div class="msg-alert msg-warning">
+    <strong>Marked Not Done</strong> by <strong>{{ case.not_done_by }}</strong> on {{ case.not_done_on }}<br>
+    Reason: <em>{{ case.not_done_reason }}</em>
+</div>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <div class="section-box">
+        <div class="section-head"><span>MDT Details &amp; Consensus</span></div>
+        <div class="section-body">
+            <div class="form-grid-4" style="margin-bottom:8px;">
+                <div class="field"><label>Planned Date</label><input type="date" name="date_mdt_planned" value="{{ case.date_mdt_planned|date:'Y-m-d'|default:'' }}"></div>
+                <div class="field"><label>Conducted Date</label><input type="date" name="date_mdt_conducted" value="{{ case.date_mdt_conducted|date:'Y-m-d'|default:'' }}"></div>
+                <div class="field"><label>Purpose</label><select name="purpose"><option value="">—</option>{% for p in purposes %}<option value="{{ p.purpose_id }}" {% if case.purpose_id == p.purpose_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+                <div class="field"><label>Phase / Timepoint</label><select name="phase_tag"><option value="">—</option>{% for pt in phase_tags %}<option value="{{ pt.phase_id }}" {% if case.phase_tag_id == pt.phase_id %}selected{% endif %}>{{ pt.phase_name }}</option>{% endfor %}</select></div>
+            </div>
+            <div class="field" style="margin-bottom:8px;"><label>Case Summary</label><textarea name="clinical_summary" rows="3">{{ case.clinical_summary|default:'' }}</textarea></div>
+            <div class="field" style="margin-bottom:8px;"><label>MDT Discussion</label><textarea name="mdt_discussion" rows="4">{{ case.mdt_discussion|default:'' }}</textarea></div>
+            <div class="field" style="margin-bottom:8px;"><label>MDT Consensus / Recommendation *</label><textarea name="consensus" rows="4" style="border-color:#003366;">{{ case.consensus|default:'' }}</textarea></div>
+            <div class="field" style="margin-bottom:8px;"><label>Follow-up Actions</label><textarea name="followup_actions" rows="2">{{ case.followup_actions|default:'' }}</textarea></div>
+            {% if case.status == 'Approved' and is_priv %}
+                <div class="field" style="margin-bottom:8px;"><label>Reason for Post-Approval Revision (logged to Version History)</label><input type="text" name="edit_reason" placeholder="Required for medico-legal traceability"></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="section-box">
+        <div class="section-head"><span>👥 Attendees &amp; Specialty Quorum (From Department Lookups)</span></div>
+        <div class="section-body">
+            <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;">
+                {% for s in quorum.specialties %}
+                    <span class="{% if s.present %}badge-approved{% else %}badge-draft{% endif %}">{% if s.present %}✓{% else %}○{% endif %} {{ s.name }}</span>
+                {% endfor %}
+            </div>
+            <div class="form-grid-2">
+                <div class="field">
+                    <label>Registered Clinicians Attending</label>
+                    <div style="max-height:140px;overflow-y:auto;border:1px solid #ccc;padding:6px;background:#fafafa;">
+                        {% for u in all_users %}
+                        <label style="display:block;font-weight:normal;font-size:11px;margin-bottom:2px;">
+                            <input type="checkbox" name="attendee_users" value="{{ u.id }}" {% if u.id in selected_user_ids %}checked{% endif %}>
+                            {{ u.first_name|default:u.username }} {{ u.last_name }} {% if u.profile.department %}({{ u.profile.department.short_code|default:u.profile.department.name }}){% endif %}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Additional External / Free-text Attendees</label>
+                    <textarea name="attendees_text" rows="3" placeholder="Names/specialties if not listed above">{{ case.attendees_text|default:'' }}</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if lock_info.can_edit %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="submit" name="action" value="save" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Changes</button>
+        {% if case.status == 'Draft' %}<button type="submit" name="action" value="schedule" class="btn-access" style="background:#1e40af;color:#fff;font-weight:bold;">📅 Mark Scheduled</button>{% endif %}
+        {% if can_approve and case.status != 'Approved' %}<button type="submit" name="action" value="approve" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">✓ Approve &amp; Finalize Consensus</button>{% endif %}
+    </div>
+    {% endif %}
+</form>
+
+{% if can_mark_not_done and case.is_open %}
+<div class="section-box" style="border-color:#d8b4fe;">
+    <div class="section-head" style="background:#f3e8ff;color:#6b21a8;"><span>Admin / SubAdmin: Mark Open MDT as "Not Done"</span></div>
+    <form method="post" class="section-body" onsubmit="return confirm('Mark this MDT as Not Done?');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="mark_not_done">
+        <div style="display:flex;gap:8px;align-items:end;">
+            <div class="field" style="flex:1;"><label>Reason (required, logged to audit trail) *</label><input type="text" name="not_done_reason" required placeholder="e.g. Patient defaulted / Cancelled / Superseded"></div>
+            <button type="submit" class="btn-access" style="background:#6b21a8;color:#fff;font-weight:bold;">Mark Not Done</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+{% if versions %}
+<div class="section-box">
+    <div class="section-head"><span>Revision History (Post-Approval Edits)</span></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Version</th><th>Edited By</th><th>Date/Time</th><th>Changed Fields</th><th>Reason</th></tr></thead>
+            <tbody>
+                {% for v in versions %}
+                <tr><td>v{{ v.version_number }}</td><td>{{ v.edited_by }}</td><td>{{ v.edited_on|date:'d-M-Y H:i' }}</td><td>{{ v.changed_fields|join:', ' }}</td><td>{{ v.edit_reason }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{% if is_single_patient %}{{ single_patient.pt_name }} ({{ single_patient.mr_no }}) - Dashboard{% else %}Patient Dashboard - {{ APP_DEPARTMENT }}{% endif %}{% endblock %}
+{% block content %}
+<div class="section-box">
+    <div class="section-head">
+        <div>
+            <strong>Head &amp; Neck Oncology Database</strong> —
+            {% if is_single_patient %}Patient Specific Dashboard{% else %}Recent Patients Worklist{% endif %}
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+            {% if is_single_patient %}
+                <a href="{% url 'dashboard' %}" class="btn-access" style="font-size: 11px;">All Recent Patients</a>
+                <a href="{% url 'patient_summary' single_patient.mr_no %}" class="btn-access" style="font-size: 11px;">📄 Summary</a>
+            {% else %}
+                <input type="text" id="patientFilter" placeholder="Filter recent patients..." style="font-size: 11px; padding: 2px 6px; width: 200px;" onkeyup="filterRows()">
+            {% endif %}
+        </div>
+    </div>
+
+    {% if IS_ADMIN and PENDING_APPROVALS_COUNT > 0 %}
+    <div style="background: #fffbeb; border-bottom: 1px solid #fde68a; padding: 6px 10px; display: flex; justify-content: space-between; font-size: 12px; color: #92400e;">
+        <span>🔔 <strong>{{ PENDING_APPROVALS_COUNT }}</strong> pending user registration{{ PENDING_APPROVALS_COUNT|pluralize }} awaiting approval.</span>
+        <a href="{% url 'user_list' %}?status=pending" class="btn-access" style="font-size: 11px; background: #d97706; color: #fff;">Review Pending Users →</a>
+    </div>
+    {% endif %}
+
+    <div style="overflow-x: auto;">
+        <table class="data-table" id="dashTable">
+            <thead>
+                <tr>
+                    <th style="min-width: 190px;">MR No. / Patient / Site</th>
+                    <th style="text-align:center;">Demo</th>
+                    <th style="text-align:center;">History</th>
+                    <th style="text-align:center;">Clinical<br>(Lesions/SVG)</th>
+                    <th style="text-align:center;">Invest.</th>
+                    <th style="text-align:center;">Diag /<br>Stage</th>
+                    <th style="text-align:center;">NAST</th>
+                    <th style="text-align:center;">Surgery<br>(Multi)</th>
+                    <th style="text-align:center;">EBRT /<br>Conc</th>
+                    <th style="text-align:center;">Brachy<br>(Planes)</th>
+                    <th style="text-align:center;">Weekly<br>RT FU</th>
+                    <th style="text-align:center;">Adj<br>SAST</th>
+                    <th style="text-align:center;">Follow-Up</th>
+                    <th style="text-align:center;">MDT</th>
+                    <th style="text-align:center;">Docs</th>
+                    <th style="text-align:center;">Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pt in patients %}
+                <tr data-search="{{ pt.mr_no|lower }} {{ pt.pt_name|lower }}">
+                    <td>
+                        <span class="mr-badge">{{ pt.mr_no }}</span>
+                        <a href="{% url 'patient_dashboard' pt.mr_no %}" class="pt-link">{{ pt.pt_name }}</a>
+                        <span class="pt-site-badge">{{ pt.site_badge }}</span>
+                        {% if pt.age %}<span style="font-size: 10px; color: #666;">({{ pt.age }}y, {{ pt.sex }})</span>{% endif %}
+                    </td>
+                    <td><a href="{% url 'patient_edit' pt.mr_no %}" class="tile-btn tile-done">Edit</a></td>
+                    <td><a href="{% url 'history_detail' pt.mr_no %}" class="tile-btn {% if pt.has_history %}tile-done{% endif %}">{% if pt.has_history %}Done{% else %}+ Add{% endif %}</a></td>
+                    <td>
+                        <a href="{% url 'encounter_list' pt.mr_no %}" class="tile-btn {% if pt.has_baseline %}tile-done{% endif %}">
+                            {% if pt.encounters_count %}{{ pt.encounters_count }} enc{% else %}+ New{% endif %}
+                        </a>
+                        {% if pt.nast_count %}
+                            <a href="{% url 'encounter_create' pt.mr_no %}?type=Post-NAST&phase=POST_NAST" style="font-size:9px;display:block;text-align:center;margin-top:2px;color:#003366;">+ Post-NAST</a>
+                        {% endif %}
+                    </td>
+                    <td><a href="{% url 'investigations_hub' pt.mr_no %}" class="tile-btn {% if pt.inv_count %}tile-done{% endif %}">{% if pt.inv_count %}{{ pt.inv_count }} rec{% else %}+ Add{% endif %}</a></td>
+                    <td><a href="{% url 'diagnosis_list' pt.mr_no %}" class="tile-btn {% if pt.diag_count %}tile-done{% endif %}">{% if pt.curr_diag and pt.curr_diag.stage_text %}St {{ pt.curr_diag.stage_text }}{% elif pt.diag_count %}{{ pt.diag_count }}{% else %}+ Add{% endif %}</a></td>
+                    <td><a href="{% url 'systemic_hub' pt.mr_no %}" class="tile-btn {% if pt.nast_count %}tile-done{% endif %}">{% if pt.nast_count %}{{ pt.nast_count }} crs{% else %}—{% endif %}</a></td>
+                    <td><a href="{% url 'surgery_list' pt.mr_no %}" class="tile-btn {% if pt.surgery_count %}tile-done{% endif %}">{% if pt.surgery_count %}{{ pt.surgery_count }} op{% else %}—{% endif %}</a></td>
+                    <td><a href="{% url 'radiotherapy_hub' pt.mr_no %}" class="tile-btn {% if pt.ebrt_count %}tile-done{% endif %}">{% if pt.ebrt_count %}{{ pt.ebrt_count }}{% if pt.conc_count %}+C{% endif %}{% else %}—{% endif %}</a></td>
+                    <td><a href="{% url 'radiotherapy_hub' pt.mr_no %}" class="tile-btn {% if pt.brachy_count %}tile-done{% endif %}">{% if pt.brachy_count %}{{ pt.brachy_count }} crs{% else %}—{% endif %}</a></td>
+                    <td><a href="{% url 'radiotherapy_hub' pt.mr_no %}" class="tile-btn {% if pt.weekly_rt_count %}tile-done{% endif %}">{% if pt.weekly_rt_count %}{{ pt.weekly_rt_count }} wk{% else %}—{% endif %}</a></td>
+                    <td><a href="{% url 'systemic_hub' pt.mr_no %}" class="tile-btn {% if pt.adj_count %}tile-done{% endif %}">{% if pt.adj_count %}{{ pt.adj_count }} crs{% else %}—{% endif %}</a></td>
+                    <td><a href="{% url 'followup_list' pt.mr_no %}" class="tile-btn {% if pt.fu_count %}tile-done{% endif %}">{% if pt.fu_count %}{{ pt.fu_count }} vis{% else %}—{% endif %}</a></td>
+                    <td>
+                        <a href="{% url 'mdt_launch' pt.mr_no %}" class="tile-btn {% if pt.open_mdt %}tile-partial{% elif pt.mdt_count %}tile-done{% endif %}">
+                            {% if pt.open_mdt %}OPEN{% elif pt.mdt_count %}{{ pt.mdt_count }} MDT{% else %}MDT{% endif %}
+                        </a>
+                    </td>
+                    <td><a href="{% url 'document_list' pt.mr_no %}" class="tile-btn {% if pt.doc_count %}tile-done{% endif %}">{{ pt.doc_count }}</a></td>
+                    <td><a href="{% url 'patient_summary' pt.mr_no %}" class="tile-btn" style="background:#eef6ff;color:#003366;">View</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="16" style="text-align:center;padding:24px;color:#666;">No patients registered yet. Click <strong>Register Patient</strong> above to add your first patient.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function filterRows() {
+    const q = (document.getElementById('patientFilter').value || '').toLowerCase();
+    document.querySelectorAll('#dashTable tbody tr[data-search]').forEach(tr => {
+        tr.style.display = tr.dataset.search.includes(q) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+# Caddyfile for Head & Neck Oncology Database & MDT System (LAN HTTPS on port 8003)
+:8003 {
+    tls internal
+    reverse_proxy 127.0.0.1:8004
+}

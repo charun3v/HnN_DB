@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>{{ title }}</span><div style="display:flex;gap:6px;">
+        {% if is_nast %}
+            <a href="{% url 'encounter_create' patient.mr_no %}?type=Post-NAST&phase=POST_NAST" class="btn-access" style="background:#155724;color:#fff;font-size:11px;">+ Post-NAST Clinical Findings</a>
+            <a href="{% url 'investigations_hub' patient.mr_no %}?phase=POST_NAST" class="btn-access" style="background:#155724;color:#fff;font-size:11px;">🧪 Post-NAST Investigations</a>
+        {% endif %}
+        <a href="{% url 'systemic_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a>
+    </div></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_course">
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Regimen</label><select name="regimen"><option value="">—</option>{% for r in regimens %}<option value="{{ r.regimen_id }}" {% if course.regimen_id == r.regimen_id %}selected{% endif %}>{{ r.regimen_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Other Regimen</label><input type="text" name="regimen_other" value="{{ course.regimen_other|default:'' }}"></div>
+            <div class="field"><label>Start Date</label><input type="date" name="start_date" value="{{ course.start_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>End Date</label><input type="date" name="end_date" value="{{ course.end_date|date:'Y-m-d'|default:'' }}"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Cycles Planned</label><input type="number" name="cycles_planned" value="{{ course.cycles_planned|default_if_none:'' }}"></div>
+            <div class="field"><label>Cycles Delivered</label><input type="number" name="cycles_delivered" value="{{ course.cycles_delivered|default_if_none:'' }}"></div>
+            <div class="field"><label>Status</label><select name="status">{% for k,v in status_choices %}<option value="{{ k }}" {% if course.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            {% if has_response %}
+            <div class="field"><label>Response Status</label><select name="response_status"><option value="">—</option>{% for rs in responses %}<option value="{{ rs.response_id }}" {% if course.response_status_id == rs.response_id %}selected{% endif %}>{{ rs.response_name }}</option>{% endfor %}</select></div>
+            {% elif therapy_type == 'concurrent' %}
+            <div class="field"><label>Linked EBRT Course</label><select name="ebrt_course"><option value="">—</option>{% for e in ebrt_courses %}<option value="{{ e.ebrt_course_id }}" {% if course.ebrt_course_id == e.ebrt_course_id %}selected{% endif %}>EBRT #{{ e.course_number }}</option>{% endfor %}</select></div>
+            {% endif %}
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>Notes</label><textarea name="notes" rows="2">{{ course.notes|default:'' }}</textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Course</button>
+    </form>
+</div>
+
+{% if course %}
+<div class="section-box">
+    <div class="section-head"><span>Cycles &amp; Drugs Administered ({{ cycles|length }})</span></div>
+    <div class="section-body">
+        <table class="data-table" style="margin-bottom:12px;">
+            <thead><tr><th>Cycle #</th><th>Date</th><th>Drugs / Dose / Route</th><th>Delayed / Reduced</th><th>Toxicity Notes</th></tr></thead>
+            <tbody>
+                {% for cyc in cycles %}
+                <tr>
+                    <td><strong>Cycle {{ cyc.cycle_number }}</strong></td>
+                    <td>{{ cyc.cycle_date }}</td>
+                    <td>{% for d in cyc.drugs.all %}{{ d.agent.agent_name|default:d.agent_other }} {{ d.dose|default:'' }} {{ d.dose_unit.unit_name|default:'' }} {{ d.route.route_name|default:'' }}<br>{% empty %}—{% endfor %}</td>
+                    <td>{% if cyc.delayed %}Delayed {% endif %}{% if cyc.dose_reduced %}Reduced{% endif %}{% if not cyc.delayed and not cyc.dose_reduced %}—{% endif %}</td>
+                    <td>{{ cyc.toxicity_notes|default:'—' }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="5" style="color:#666;">No cycles recorded yet. Add one below.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        <form method="post" style="background:#f4f7fb;border:1px solid #d0d7de;padding:10px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_cycle">
+            <strong style="display:block;margin-bottom:6px;color:#003366;">+ Add Cycle {{ next_cycle_num }}</strong>
+            <div class="form-grid-4" style="margin-bottom:6px;">
+                <div class="field"><label>Cycle #</label><input type="number" name="cycle_number" value="{{ next_cycle_num }}"></div>
+                <div class="field"><label>Date</label><input type="date" name="cycle_date" required></div>
+                <div class="field"><label>Agent</label><select name="agent_id"><option value="">—</option>{% for a in agents %}<option value="{{ a.agent_id }}">{{ a }}</option>{% endfor %}</select></div>
+                <div class="field"><label>Dose / Unit / Route</label><div style="display:flex;gap:3px;"><input type="number" step="0.1" name="drug_dose" placeholder="Dose" style="width:70px;"><select name="dose_unit_id">{% for u in dose_units %}<option value="{{ u.unit_id }}">{{ u.unit_name }}</option>{% endfor %}</select><select name="route_id">{% for rt in routes %}<option value="{{ rt.route_id }}">{{ rt.route_name }}</option>{% endfor %}</select></div></div>
+            </div>
+            <div class="form-grid-3" style="margin-bottom:6px;">
+                <div class="field"><label>Toxicity Notes</label><input type="text" name="toxicity_notes"></div>
+                <label style="padding-top:16px;"><input type="checkbox" name="dose_reduced"> Dose Reduced? &nbsp; <input type="checkbox" name="delayed"> Delayed?</label>
+                <div class="field"><label>Delay Reason</label><input type="text" name="delay_reason"></div>
+            </div>
+            <button type="submit" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">+ Save Cycle</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

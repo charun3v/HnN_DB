@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Diagnosis & Staging - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>Diagnosis &amp; AJCC 8th TNM Staging</span><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Date of Diagnosis</label><input type="date" name="date_of_diagnosis" value="{{ diagnosis.date_of_diagnosis|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Primary Site</label><select name="primary_site"><option value="">—</option>{% for ps in primary_sites %}<option value="{{ ps.site_id }}" {% if diagnosis.primary_site_id == ps.site_id %}selected{% endif %}>{{ ps.site }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Subsite Detail</label><input type="text" name="subsite_detail" value="{{ diagnosis.subsite_detail|default:'' }}"></div>
+            <div class="field"><label>Laterality</label><select name="laterality"><option value="">—</option><option {% if diagnosis.laterality == 'Right' %}selected{% endif %}>Right</option><option {% if diagnosis.laterality == 'Left' %}selected{% endif %}>Left</option><option {% if diagnosis.laterality == 'Midline' %}selected{% endif %}>Midline</option><option {% if diagnosis.laterality == 'Bilateral' %}selected{% endif %}>Bilateral</option></select></div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:8px;">
+            <div class="field"><label>Histology</label><select name="histology"><option value="">—</option>{% for h in histologies %}<option value="{{ h.histology_id }}" {% if diagnosis.histology_id == h.histology_id %}selected{% endif %}>{{ h.histology_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Grade</label><select name="grade"><option value="">—</option>{% for g in grades %}<option value="{{ g.grade_id }}" {% if diagnosis.grade_id == g.grade_id %}selected{% endif %}>{{ g.grade_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Basis of Diagnosis</label><select name="basis"><option value="">—</option>{% for b in basis_list %}<option value="{{ b.basis_id }}" {% if diagnosis.basis_id == b.basis_id %}selected{% endif %}>{{ b.basis_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-5" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;margin-bottom:8px;">
+            <div class="field"><label>Staging System</label><select name="staging_system">{% for s in staging_systems %}<option value="{{ s.staging_system_id }}" {% if diagnosis.staging_system_id == s.staging_system_id %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+            <div class="field"><label>T</label><input type="text" name="t_status" value="{{ diagnosis.t_status|default:'' }}" placeholder="e.g. T4a"></div>
+            <div class="field"><label>N</label><input type="text" name="n_status" value="{{ diagnosis.n_status|default:'' }}" placeholder="e.g. N2b"></div>
+            <div class="field"><label>M</label><input type="text" name="m_status" value="{{ diagnosis.m_status|default:'' }}" placeholder="e.g. M0"></div>
+            <div class="field"><label>Stage</label><input type="text" name="stage_text" value="{{ diagnosis.stage_text|default:'' }}" placeholder="e.g. IVA"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>p16 (Oropharynx)</label><select name="p16_status"><option value="">Not Done / NA</option><option {% if diagnosis.p16_status == 'Positive' %}selected{% endif %}>Positive</option><option {% if diagnosis.p16_status == 'Negative' %}selected{% endif %}>Negative</option><option {% if diagnosis.p16_status == 'Equivocal' %}selected{% endif %}>Equivocal</option></select></div>
+            <div class="field"><label>HPV Status</label><select name="hpv_status"><option value="">Not Done / NA</option><option {% if diagnosis.hpv_status == 'Positive' %}selected{% endif %}>Positive</option><option {% if diagnosis.hpv_status == 'Negative' %}selected{% endif %}>Negative</option></select></div>
+            <div class="field"><label>Clinical ENE</label><select name="ene_clinical"><option value="">Unknown / NA</option><option {% if diagnosis.ene_clinical == 'Absent' %}selected{% endif %}>Absent</option><option {% if diagnosis.ene_clinical == 'Present' %}selected{% endif %}>Present</option></select></div>
+            <div style="padding-top:16px;"><label><input type="checkbox" name="is_current" {% if not diagnosis or diagnosis.is_current %}checked{% endif %}> Current Primary Diagnosis</label></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;"><label>Comments / Summary</label><textarea name="comments" rows="2">{{ diagnosis.comments|default:'' }}</textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Diagnosis</button>
+    </form>
+</div>
+<div class="section-box">
+    <div class="section-head"><span>Recorded Diagnoses ({{ diagnoses|length }})</span></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Site</th><th>Histology</th><th>TNM / Stage</th><th>p16 / HPV</th><th>Current</th><th>Edit</th></tr></thead>
+            <tbody>
+                {% for d in diagnoses %}
+                <tr><td>{{ d.date_of_diagnosis }}</td><td>{{ d.primary_site|default:'—' }}</td><td>{{ d.histology|default:'—' }}</td><td>{{ d.t_status }} {{ d.n_status }} {{ d.m_status }} {% if d.stage_text %}<strong>(Stage {{ d.stage_text }})</strong>{% endif %}</td><td>{{ d.p16_status|default:'—' }} / {{ d.hpv_status|default:'—' }}</td><td>{% if d.is_current %}✓{% endif %}</td><td><a href="{% url 'diagnosis_edit' patient.mr_no d.diagnosis_id %}" class="btn-access" style="font-size:10px;">Edit</a></td></tr>
+                {% empty %}<tr><td colspan="7" style="color:#666;">No diagnoses recorded yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

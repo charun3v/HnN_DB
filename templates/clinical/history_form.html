@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Clinical History - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head"><span>📋 Head &amp; Neck Clinical History, Habits &amp; Comorbidities</span><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-3" style="margin-bottom:10px;">
+            <div class="field"><label>Snapshot Date</label><input type="date" name="snapshot_date" value="{{ history.snapshot_date|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field"><label>Symptom Duration</label><input type="text" name="symptom_duration" value="{{ history.symptom_duration|default:'' }}" placeholder="e.g. 3 months"></div>
+            <div class="field"><label>Smoking Pack-Years</label><input type="text" name="smoking_pack_years" value="{{ history.smoking_pack_years|default:'' }}" placeholder="e.g. 20 pack-years"></div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>History of Present Illness (HPI)</label><textarea name="hpi" rows="3">{{ history.hpi|default:'' }}</textarea></div>
+            <div class="field"><label>Past Medical / Surgical History</label><textarea name="past_med_surg" rows="3">{{ history.past_med_surg|default:'' }}</textarea></div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:10px;">
+            <div class="section-box"><div class="section-head">Comorbidities</div><div class="section-body" style="display:grid;gap:4px;">
+                <div class="field"><label>Hypertension</label><select name="hypertension"><option value="">—</option><option value="True" {% if history.hypertension == True %}selected{% endif %}>Yes</option><option value="False" {% if history.hypertension == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Diabetes Mellitus</label><select name="diabetic"><option value="">—</option><option value="True" {% if history.diabetic == True %}selected{% endif %}>Yes</option><option value="False" {% if history.diabetic == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Hypothyroidism</label><select name="hypothyroidism"><option value="">—</option><option value="True" {% if history.hypothyroidism == True %}selected{% endif %}>Yes</option><option value="False" {% if history.hypothyroidism == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>IHD / Cardiac</label><select name="ihd_cardiac"><option value="">—</option><option value="True" {% if history.ihd_cardiac == True %}selected{% endif %}>Yes</option><option value="False" {% if history.ihd_cardiac == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>CKD / Renal</label><select name="ckd"><option value="">—</option><option value="True" {% if history.ckd == True %}selected{% endif %}>Yes</option><option value="False" {% if history.ckd == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Other Notes</label><input type="text" name="comorbidity_notes" value="{{ history.comorbidity_notes|default:'' }}"></div>
+            </div></div>
+            <div class="section-box"><div class="section-head">Habits (H&amp;N Risk Factors)</div><div class="section-body" style="display:grid;gap:4px;">
+                <div class="field"><label>Tobacco Chewing</label><select name="tobacco_chewing"><option value="">—</option><option value="True" {% if history.tobacco_chewing == True %}selected{% endif %}>Yes</option><option value="False" {% if history.tobacco_chewing == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Gutkha / Areca Nut / Betel Quid</label><select name="gutkha_areca"><option value="">—</option><option value="True" {% if history.gutkha_areca == True %}selected{% endif %}>Yes</option><option value="False" {% if history.gutkha_areca == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Smoking</label><select name="smoking"><option value="">—</option><option value="True" {% if history.smoking == True %}selected{% endif %}>Yes</option><option value="False" {% if history.smoking == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Alcohol</label><select name="alcohol"><option value="">—</option><option value="True" {% if history.alcohol == True %}selected{% endif %}>Yes</option><option value="False" {% if history.alcohol == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Habits Notes</label><input type="text" name="habits_notes" value="{{ history.habits_notes|default:'' }}"></div>
+            </div></div>
+            <div class="section-box"><div class="section-head">Presenting Symptoms</div><div class="section-body" style="display:grid;gap:4px;font-size:12px;">
+                <div class="field"><label>Oral Ulcer / Growth</label><select name="sym_ulcer_growth"><option value="">—</option><option value="True" {% if history.sym_ulcer_growth == True %}selected{% endif %}>Yes</option><option value="False" {% if history.sym_ulcer_growth == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Pain / Referred Otalgia</label><select name="sym_pain_otalgia"><option value="">—</option><option value="True" {% if history.sym_pain_otalgia == True %}selected{% endif %}>Yes</option><option value="False" {% if history.sym_pain_otalgia == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Dysphagia / Odynophagia</label><select name="sym_dysphagia"><option value="">—</option><option value="True" {% if history.sym_dysphagia == True %}selected{% endif %}>Yes</option><option value="False" {% if history.sym_dysphagia == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Hoarseness / Voice Change</label><select name="sym_hoarseness"><option value="">—</option><option value="True" {% if history.sym_hoarseness == True %}selected{% endif %}>Yes</option><option value="False" {% if history.sym_hoarseness == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Neck Swelling</label><select name="sym_neck_swelling"><option value="">—</option><option value="True" {% if history.sym_neck_swelling == True %}selected{% endif %}>Yes</option><option value="False" {% if history.sym_neck_swelling == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Reduced Mouth Opening / Trismus</label><select name="sym_trismus"><option value="">—</option><option value="True" {% if history.sym_trismus == True %}selected{% endif %}>Yes</option><option value="False" {% if history.sym_trismus == False %}selected{% endif %}>No</option></select></div>
+            </div></div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom:12px;">
+            <div class="field"><label>Prior Radiation Details</label><input type="text" name="prior_radiation_details" value="{{ history.prior_radiation_details|default:'' }}"></div>
+            <div class="field"><label>Prior Surgery Details</label><input type="text" name="previous_surgery_details" value="{{ history.previous_surgery_details|default:'' }}"></div>
+            <div class="field"><label>Prior Systemic Therapy Details</label><input type="text" name="prior_chemo_details" value="{{ history.prior_chemo_details|default:'' }}"></div>
+        </div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Clinical History</button>
+    </form>
+</div>
+{% endblock %}

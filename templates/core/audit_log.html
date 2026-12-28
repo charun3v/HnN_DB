@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Audit Log{% endblock %}
+{% block content %}
+<div class="section-box">
+    <div class="section-head"><span>📜 System Audit Log (Latest 300 entries)</span></div>
+    <div class="section-body" style="overflow-x:auto;">
+        <table class="data-table">
+            <thead><tr><th>Date/Time</th><th>User</th><th>Action</th><th>Table</th><th>Ref</th><th>Notes / Reason</th></tr></thead>
+            <tbody>
+                {% for l in logs %}
+                <tr>
+                    <td style="white-space:nowrap;">{{ l.log_datetime|date:'d-M-Y H:i' }}</td>
+                    <td>{{ l.username }}</td>
+                    <td><strong>{{ l.action }}</strong></td>
+                    <td>{{ l.table_affected }}</td>
+                    <td>{{ l.record_ref }}</td>
+                    <td>{{ l.notes }}{% if l.reason %} | <em>Reason: {{ l.reason }}</em>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

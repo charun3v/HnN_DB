@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Delete Patient {{ patient.mr_no }}{% endblock %}
+{% block content %}
+<div class="section-box" style="max-width:500px;margin:30px auto;">
+    <div class="section-head" style="background:#f8d7da;color:#721c24;"><span>Confirm Delete</span></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <p>Soft-delete patient <strong>{{ patient.pt_name }} [{{ patient.mr_no }}]</strong>?</p>
+        <button type="submit" class="btn-access" style="background:#b00000;color:#fff;font-weight:bold;">Yes, Delete</button>
+        <a href="{% url 'patient_summary' patient.mr_no %}" class="btn-access">Cancel</a>
+    </form>
+</div>
+{% endblock %}

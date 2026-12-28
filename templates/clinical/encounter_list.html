@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Clinical Findings - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head">
+        <span>2. Clinical Findings &amp; SVG Encounters</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a href="{% url 'encounter_create' patient.mr_no %}?type=Baseline&phase=BASELINE" class="btn-access" style="background:#003366;color:#fff;font-size:11px;">+ Baseline Encounter</a>
+            <a href="{% url 'encounter_create' patient.mr_no %}?type=Post-NAST&phase=POST_NAST" class="btn-access" style="background:#155724;color:#fff;font-size:11px;">+ Post-NAST Reassessment</a>
+            <a href="{% url 'encounter_create' patient.mr_no %}?type=Pre-RT&phase=PRE_RT" class="btn-access" style="font-size:11px;">+ Pre-RT</a>
+            <a href="{% url 'encounter_create' patient.mr_no %}?type=Follow-Up&phase=FOLLOWUP" class="btn-access" style="font-size:11px;">+ Follow-Up</a>
+        </div>
+    </div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Type</th><th>Phase</th><th>Lesions (AP × LL × Thickness mm)</th><th>SVG Marked</th><th>Response</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for e in encounters %}
+                <tr>
+                    <td><strong>{{ e.encounter_date }}</strong></td>
+                    <td>{{ e.encounter_type.encounter_type_name|default:'—' }}</td>
+                    <td>{{ e.phase_tag.phase_name|default:'—' }}</td>
+                    <td>
+                        {% for l in e.active_lesions %}
+                            <div><strong>#{{ l.lesion_number }}</strong> {{ l.site|default:'(unspecified)' }} — {{ l.dimensions_display }}</div>
+                        {% empty %}—{% endfor %}
+                    </td>
+                    <td>{{ e.active_svg_findings.count }} region(s)</td>
+                    <td>{{ e.overall_response|default:'—' }}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="{% url 'encounter_edit' e.clinical_id %}" class="btn-access" style="font-size:11px;font-weight:bold;">Open / Edit SVG</a>
+                        <a href="{% url 'examination_pdf' e.clinical_id %}" target="_blank" class="btn-access" style="font-size:11px;">PDF</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="text-align:center;color:#666;padding:20px;">No clinical encounters yet. Click <strong>+ Baseline Encounter</strong> above.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Approve User{% endblock %}
+{% block content %}
+<div class="section-box" style="max-width:520px;margin:20px auto;">
+    <div class="section-head"><span>Approve User: {{ profile.user.username }}</span></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <p>Approve <strong>{{ profile.display_name }}</strong> ({{ profile.user.email|default:'no email' }})?</p>
+        <div class="form-grid-2" style="margin-bottom:12px;">
+            <div class="field"><label>Assign Department</label><select name="department">{% for d in departments %}<option value="{{ d.department_id }}" {% if profile.department_id == d.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Assign Role</label><select name="role">{% for r in roles %}<option value="{{ r.role_id }}" {% if profile.role_id == r.role_id %}selected{% endif %}>{{ r.role_name }}</option>{% endfor %}</select></div>
+        </div>
+        <button type="submit" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">✓ Approve Account</button>
+        <a href="{% url 'user_list' %}" class="btn-access">Cancel</a>
+    </form>
+</div>
+{% endblock %}

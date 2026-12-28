@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Investigations Hub - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head">
+        <span>🧪 Investigations Hub {% if phase_filter %}<span class="badge-scheduled">{{ phase_filter }}</span>{% endif %}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            <form method="get" style="display:flex;gap:4px;">
+                <select name="phase" onchange="this.form.submit()" style="font-size:11px;padding:2px 6px;">
+                    <option value="">All Phases / Timepoints</option>
+                    {% for pt in phase_tags %}<option value="{{ pt.phase_code }}" {% if phase_filter == pt.phase_code %}selected{% endif %}>{{ pt.phase_name }}</option>{% endfor %}
+                </select>
+            </form>
+            <a href="{% url 'imaging_create' patient.mr_no %}{% if phase_filter %}?phase={{ phase_filter }}{% endif %}" class="btn-access" style="font-size:11px;background:#003366;color:#fff;">+ Imaging (Simple)</a>
+            <a href="{% url 'pathology_create' patient.mr_no %}{% if phase_filter %}?phase={{ phase_filter }}{% endif %}" class="btn-access" style="font-size:11px;">+ Pathology</a>
+            <a href="{% url 'molecular_create' patient.mr_no %}{% if phase_filter %}?phase={{ phase_filter }}{% endif %}" class="btn-access" style="font-size:11px;">+ Molecular / IHC</a>
+            <a href="{% url 'blood_create' patient.mr_no %}{% if phase_filter %}?phase={{ phase_filter }}{% endif %}" class="btn-access" style="font-size:11px;">+ Blood Labs</a>
+            <a href="{% url 'echo_create' patient.mr_no %}{% if phase_filter %}?phase={{ phase_filter }}{% endif %}" class="btn-access" style="font-size:11px;">+ 2D Echo</a>
+        </div>
+    </div>
+    <div class="section-body">
+        <h4 style="margin:4px 0;color:#003366;">Imaging / Radiology ({{ imaging_studies|length }})</h4>
+        <table class="data-table" style="margin-bottom:12px;">
+            <thead><tr><th>Date</th><th>Phase</th><th>Modality</th><th>Sites</th><th>Lesion Size / Nodes</th><th>Impression</th><th>Edit</th></tr></thead>
+            <tbody>
+                {% for im in imaging_studies %}
+                <tr><td>{{ im.imaging_date }}</td><td>{{ im.phase_tag|default:'—' }}</td><td><strong>{{ im.imaging_type|default:im.other_modality|default:'Scan' }}</strong></td><td>{{ im.sites_display }}</td><td>{{ im.largest_lesion_mm|default:'' }} {{ im.nodal_summary|default:'' }}</td><td>{{ im.impression|default:im.details|truncatechars:100 }}</td><td><a href="{% url 'imaging_edit' patient.mr_no im.imaging_id %}" class="btn-access" style="font-size:10px;">Edit</a></td></tr>
+                {% empty %}<tr><td colspan="7" style="color:#666;">No imaging studies recorded.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        <h4 style="margin:4px 0;color:#003366;">Pathology &amp; Cytology ({{ pathology_reports|length }})</h4>
+        <table class="data-table" style="margin-bottom:12px;">
+            <thead><tr><th>Date</th><th>Phase</th><th>Specimen</th><th>Site</th><th>Histology / Grade</th><th>DOI / PNI / LVI / ENE</th><th>Edit</th></tr></thead>
+            <tbody>
+                {% for p in pathology_reports %}
+                <tr><td>{{ p.path_date }}</td><td>{{ p.phase_tag|default:'—' }}</td><td>{{ p.specimen|default:'—' }}</td><td>{{ p.site_display }}</td><td>{{ p.histology|default:'—' }} {{ p.grade|default:'' }}</td><td>{{ p.doi_mm|default:'—' }} / {{ p.pni|default:'—' }} / {{ p.lvi|default:'—' }} / {{ p.ene|default:'—' }}</td><td><a href="{% url 'pathology_edit' patient.mr_no p.path_id %}" class="btn-access" style="font-size:10px;">Edit</a></td></tr>
+                {% empty %}<tr><td colspan="7" style="color:#666;">No pathology reports recorded.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        <div class="form-grid-2">
+            <div>
+                <h4 style="margin:4px 0;color:#003366;">Molecular / IHC ({{ molecular_tests|length }})</h4>
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Phase</th><th>Type</th><th>Markers</th><th>Edit</th></tr></thead>
+                    <tbody>
+                        {% for m in molecular_tests %}
+                        <tr><td>{{ m.test_date }}</td><td>{{ m.phase_tag|default:'—' }}</td><td>{{ m.molecular_type|default:'—' }}</td><td>{% for r in m.results.all %}{{ r.marker.marker_name }}: {{ r.result_value|default:r.result_numeric }} {% endfor %}</td><td><a href="{% url 'molecular_edit' patient.mr_no m.molecular_id %}" class="btn-access" style="font-size:10px;">Edit</a></td></tr>
+                        {% empty %}<tr><td colspan="5" style="color:#666;">None.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <h4 style="margin:4px 0;color:#003366;">Blood Labs ({{ blood_tests|length }}) &amp; 2D Echo ({{ echo_studies|length }})</h4>
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Phase</th><th>Type</th><th>Summary</th><th>Edit</th></tr></thead>
+                    <tbody>
+                        {% for b in blood_tests %}
+                        <tr><td>{{ b.test_date }}</td><td>{{ b.phase_tag|default:'—' }}</td><td>Blood</td><td>Hb {{ b.hb|default:'—' }}, Cr {{ b.serum_creatinine|default:'—' }}, TSH {{ b.tsh|default:'—' }}</td><td><a href="{% url 'blood_edit' patient.mr_no b.blood_id %}" class="btn-access" style="font-size:10px;">Edit</a></td></tr>
+                        {% endfor %}
+                        {% for e in echo_studies %}
+                        <tr><td>{{ e.echo_date }}</td><td>{{ e.phase_tag|default:'—' }}</td><td>2D Echo</td><td>LVEF {{ e.ejection_fraction|default:'—' }}%</td><td><a href="{% url 'echo_edit' patient.mr_no e.echo_id %}" class="btn-access" style="font-size:10px;">Edit</a></td></tr>
+                        {% endfor %}
+                        {% if not blood_tests and not echo_studies %}<tr><td colspan="5" style="color:#666;">None.</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

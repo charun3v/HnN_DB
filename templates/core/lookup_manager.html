@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Reference Lookup Manager{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:250px 1fr;gap:12px;">
+    <div class="section-box">
+        <div class="section-head"><span>Lookup Categories</span></div>
+        <div class="section-body" style="padding:4px;max-height:72vh;overflow-y:auto;">
+            {% for key, lbl in categories %}
+            <a href="{% url 'lookup_manager' key %}" style="display:block;padding:4px 8px;font-size:12px;text-decoration:none;border-radius:2px;margin-bottom:2px;{% if key == current_category %}background:#003366;color:#fff;font-weight:bold;{% else %}color:#003366;{% endif %}">{{ lbl }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="section-box">
+        <div class="section-head"><span>⚙️ {{ current_label }}</span></div>
+        <div class="section-body">
+            <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px;padding:8px;background:#f4f7fb;border:1px solid #d0d7de;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add">
+                <div class="field" style="min-width:220px;"><label>New Option Name *</label><input type="text" name="name" required></div>
+                {% for ef in extra_fields %}
+                    {% if ef == 'counts_for_quorum' %}
+                        <label style="font-size:12px;padding-bottom:4px;"><input type="checkbox" name="counts_for_quorum"> Counts for MDT Quorum</label>
+                    {% else %}
+                        <div class="field"><label>{{ ef }}</label><input type="text" name="{{ ef }}"></div>
+                    {% endif %}
+                {% endfor %}
+                <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">➕ Add</button>
+            </form>
+            <table class="data-table">
+                <thead><tr><th>ID</th><th>Name</th>{% for ef in extra_fields %}<th>{{ ef }}</th>{% endfor %}<th>Active</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for it in items %}
+                    <tr>
+                        <td>{{ it.id }}</td>
+                        <td><strong>{{ it.name }}</strong></td>
+                        {% for k, v in it.extras.items %}<td>{{ v|default:'—' }}</td>{% endfor %}
+                        <td>{% if it.is_active %}<span class="badge-approved">Yes</span>{% else %}<span class="badge-locked">No</span>{% endif %}</td>
+                        <td style="display:flex;gap:4px;">
+                            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;">Toggle Active</button></form>
+                            {% if current_category == 'departments' %}
+                            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_quorum"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;">Toggle Quorum</button></form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

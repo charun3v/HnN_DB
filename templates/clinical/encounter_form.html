@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Clinical Findings #{{ encounter.clinical_id }} - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+    <div>
+        <strong style="font-size:14px;color:#003366;">Clinical Findings — {{ encounter.encounter_type.encounter_type_name|default:'Encounter' }} ({{ encounter.encounter_date }})</strong>
+        {% if encounter.autopopulated_from_clinical_id %}<span class="badge-scheduled" style="margin-left:6px;">Carried Forward from #{{ encounter.autopopulated_from_clinical_id }}</span>{% endif %}
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn-access" style="background:#b91c1c;color:#fff;font-weight:bold;" onclick="openSvgPanel()">🗺️ Click for Clickable SVG Diagrams (<span id="svgMarkedCount">{{ marked_findings|length }}</span>)</button>
+        {% if is_post_nast %}
+            <a href="{% url 'investigations_hub' patient.mr_no %}?phase=POST_NAST" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">🧪 Post-NAST Investigations</a>
+        {% endif %}
+        <a href="{% url 'examination_pdf' encounter.clinical_id %}" target="_blank" class="btn-access">📄 Exam + SVG PDF</a>
+        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt">🏛️ MDT</a>
+    </div>
+</div>
+
+{% if other_encounters %}
+<form method="post" action="{% url 'encounter_carry_forward' encounter.clinical_id %}" style="background:#f0f7ff;border:1px solid #b8d4f0;padding:5px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center;font-size:11px;">
+    {% csrf_token %}
+    <strong>Carry Forward Lesions &amp; SVG from:</strong>
+    <select name="source_clinical_id" style="padding:2px 6px;">
+        {% for oe in other_encounters %}
+            <option value="{{ oe.clinical_id }}">#{{ oe.clinical_id }} — {{ oe.encounter_type }} ({{ oe.encounter_date }})</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn-access" style="font-size:11px;">Carry Forward Now</button>
+</form>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="section-box">
+        <div class="section-head"><span>Encounter Details</span></div>
+        <div class="section-body">
+            <div class="form-grid-4" style="margin-bottom:8px;">
+                <div class="field"><label>Encounter Date</label><input type="date" name="encounter_date" value="{{ encounter.encounter_date|date:'Y-m-d' }}"></div>
+                <div class="field"><label>Encounter Type</label><select name="encounter_type">{% for et in encounter_types %}<option value="{{ et.encounter_type_id }}" {% if encounter.encounter_type_id == et.encounter_type_id %}selected{% endif %}>{{ et.encounter_type_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label>Phase / Timepoint</label><select name="phase_tag"><option value="">—</option>{% for pt in phase_tags %}<option value="{{ pt.phase_id }}" {% if encounter.phase_tag_id == pt.phase_id %}selected{% endif %}>{{ pt.phase_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label>ECOG Performance Status</label><select name="ecog"><option value="">—</option>{% for ec in ecog_scores %}<option value="{{ ec.ecog_id }}" {% if encounter.ecog_id == ec.ecog_id %}selected{% endif %}>{{ ec }}</option>{% endfor %}</select></div>
+            </div>
+            <div class="form-grid-4">
+                <div class="field"><label>Height (cm)</label><input type="number" step="0.1" name="height" value="{{ encounter.height|default_if_none:'' }}"></div>
+                <div class="field"><label>Weight (kg)</label><input type="number" step="0.1" name="weight" value="{{ encounter.weight|default_if_none:'' }}"></div>
+                <div class="field"><label>Inter-incisal Distance / Mouth Opening (mm)</label><input type="number" step="0.5" name="mouth_opening_mm" value="{{ encounter.mouth_opening_mm|default_if_none:'' }}"></div>
+                <div class="field"><label>Trismus?</label><select name="trismus"><option value="">—</option><option value="True" {% if encounter.trismus == True %}selected{% endif %}>Yes</option><option value="False" {% if encounter.trismus == False %}selected{% endif %}>No</option></select></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Number of Lesions (Default = 1) -->
+    <div class="section-box">
+        <div class="section-head">
+            <span>🎯 Lesions — Site &amp; Size [AP × LL × Thickness (mm)]</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <label style="font-size:11px;font-weight:bold;">Number of Lesions:</label>
+                <input type="number" id="numLesionsInput" name="number_of_lesions" min="1" max="10" value="{{ lesions|length }}" style="width:60px;padding:2px 4px;text-align:center;" onchange="syncLesionRows()">
+                <button type="button" class="btn-access" style="font-size:11px;" onclick="addLesionRow()">+ Add Lesion</button>
+            </div>
+        </div>
+        <div class="section-body">
+            <datalist id="hnnSiteSuggestions">
+                {% for ps in primary_sites %}<option value="{{ ps.site }}">{% endfor %}
+            </datalist>
+            <table class="data-table" id="lesionsTable">
+                <thead>
+                    <tr>
+                        <th style="width:55px;">#</th>
+                        <th>Site *</th>
+                        <th style="width:110px;">Laterality</th>
+                        <th style="width:105px;">AP (mm)</th>
+                        <th style="width:105px;">LL (mm)</th>
+                        <th style="width:120px;">Thickness (mm)</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="lesionsBody">
+                    {% for l in lesions %}
+                    <tr class="lesion-row">
+                        <td class="lesion-num" style="font-weight:bold;text-align:center;">{{ forloop.counter }}</td>
+                        <td><input type="text" name="lesion_site" list="hnnSiteSuggestions" value="{{ l.site|default:'' }}" placeholder="e.g. Right Lateral Border Oral Tongue" style="width:100%;padding:4px;"></td>
+                        <td>
+                            <select name="lesion_laterality" style="width:100%;padding:4px;">
+                                <option value="">—</option>
+                                <option value="Right" {% if l.laterality == 'Right' %}selected{% endif %}>Right</option>
+                                <option value="Left" {% if l.laterality == 'Left' %}selected{% endif %}>Left</option>
+                                <option value="Midline" {% if l.laterality == 'Midline' %}selected{% endif %}>Midline</option>
+                                <option value="Bilateral" {% if l.laterality == 'Bilateral' %}selected{% endif %}>Bilateral</option>
+                            </select>
+                        </td>
+                        <td><input type="number" step="0.1" name="lesion_ap_mm" value="{{ l.size_ap_mm|default_if_none:'' }}" placeholder="mm" style="width:100%;padding:4px;"></td>
+                        <td><input type="number" step="0.1" name="lesion_ll_mm" value="{{ l.size_ll_mm|default_if_none:'' }}" placeholder="mm" style="width:100%;padding:4px;"></td>
+                        <td><input type="number" step="0.1" name="lesion_thickness_mm" value="{{ l.size_thickness_mm|default_if_none:'' }}" placeholder="mm" style="width:100%;padding:4px;"></td>
+                        <td><input type="text" name="lesion_notes" value="{{ l.lesion_notes|default:'' }}" placeholder="Optional" style="width:100%;padding:4px;"></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Free-text Clinical Findings Note Box + Clickable SVG Summary -->
+    <div class="section-box">
+        <div class="section-head">
+            <span>📝 Clinical Findings Notes &amp; Exam Summary</span>
+            <button type="button" class="btn-access" style="background:#b91c1c;color:#fff;font-size:11px;font-weight:bold;" onclick="openSvgPanel()">🗺️ Open Clickable SVG Pictures</button>
+        </div>
+        <div class="section-body">
+            <div class="field" style="margin-bottom:10px;">
+                <label>Free-Text Clinical Findings Note Box</label>
+                <textarea name="examination_findings" rows="4" placeholder="Type detailed clinical findings, extent, tenderness, induration, mucosal/submucosal spread, etc.">{{ encounter.examination_findings|default:'' }}</textarea>
+            </div>
+            <div class="form-grid-3" style="margin-bottom:8px;">
+                <div class="field"><label>Neck Nodes Present?</label><select name="neck_nodes_present"><option value="">—</option><option value="True" {% if encounter.neck_nodes_present == True %}selected{% endif %}>Yes</option><option value="False" {% if encounter.neck_nodes_present == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>Neck Node Levels</label><input type="text" name="neck_node_levels" value="{{ encounter.neck_node_levels|default:'' }}" placeholder="e.g. Right IB, II"></div>
+                <div class="field"><label>Largest Node Size (mm)</label><input type="number" step="0.5" name="neck_node_largest_mm" value="{{ encounter.neck_node_largest_mm|default_if_none:'' }}"></div>
+            </div>
+            <div class="form-grid-3">
+                <div class="field"><label>Cranial Nerve Palsy?</label><select name="cranial_nerve_palsy"><option value="">—</option><option value="True" {% if encounter.cranial_nerve_palsy == True %}selected{% endif %}>Yes</option><option value="False" {% if encounter.cranial_nerve_palsy == False %}selected{% endif %}>No</option></select></div>
+                <div class="field"><label>CN Details</label><input type="text" name="cranial_nerve_details" value="{{ encounter.cranial_nerve_details|default:'' }}"></div>
+                <div class="field"><label>Airway / Voice Status</label><input type="text" name="airway_voice_status" value="{{ encounter.airway_voice_status|default:'' }}"></div>
+            </div>
+            <div style="margin-top:10px;padding:8px;background:#fff8f8;border:1px solid #f0c0c0;">
+                <strong style="font-size:11px;color:#880000;">Marked SVG Regions (Red — Shared for this Encounter):</strong>
+                <div id="svgMarkedList" style="margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+
+    {% if is_post_nast or encounter.overall_response %}
+    <div class="section-box">
+        <div class="section-head" style="background:#e8f5e9;color:#155724;"><span>Post-NAST / Reassessment Response Evaluation</span></div>
+        <div class="section-body">
+            <div class="form-grid-2">
+                <div class="field"><label>Clinical Overall Response</label><select name="overall_response">{% for k, v in response_choices %}<option value="{{ k }}" {% if encounter.overall_response == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+                <div class="field"><label>Response Notes</label><input type="text" name="response_notes" value="{{ encounter.response_notes|default:'' }}"></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% include 'includes/photo_upload_section.html' with section_title="Clinical Findings Pictures" default_category="clinical" default_category_label="Clinical Picture" %}
+
+    <div style="display:flex;gap:8px;margin-bottom:20px;">
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:7px 16px;">💾 Save Clinical Findings</button>
+        <button type="button" class="btn-access" style="background:#b91c1c;color:#fff;font-weight:bold;" onclick="openSvgPanel()">🗺️ Clickable SVG Diagrams</button>
+        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt">🏛️ MDT</a>
+    </div>
+</form>
+
+<!-- Interactive 3-SVG Modal / Drawer -->
+<div id="svgModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:5000;overflow:auto;padding:20px;">
+    <div style="background:#fff;max-width:1100px;margin:0 auto;border:2px solid #003366;box-shadow:0 8px 30px rgba(0,0,0,0.35);">
+        <div style="background:#003366;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;">
+            <strong>🗺️ Head &amp; Neck Clickable SVG Maps — Click any region to mark/unmark in RED (auto-saves)</strong>
+            <button type="button" onclick="closeSvgPanel()" class="btn-access" style="font-weight:bold;">✕ Close</button>
+        </div>
+        <div style="padding:10px;background:#f0f4f8;border-bottom:1px solid #c2d2e2;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="svg-tab-btn active" data-diagram="oral_cavity">1. Oral Cavity (52 regions)</button>
+            <button type="button" class="svg-tab-btn" data-diagram="oc_fom">2. Ventral Tongue &amp; FOM (6 regions)</button>
+            <button type="button" class="svg-tab-btn" data-diagram="idl">3. IDL — Larynx &amp; Hypopharynx (38 regions)</button>
+            <span style="margin-left:auto;font-size:11px;color:#555;">Red = Involved lesion area (shared across all lesions in this encounter)</span>
+        </div>
+        <div id="svgCanvasContainer" style="padding:12px;background:#fafafa;min-height:420px;text-align:center;"></div>
+    </div>
+</div>
+<div id="svgTooltip" class="svg-tooltip"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hnn_svg_diagram.js' %}"></script>
+<script>
+let svgInitialized = false;
+function openSvgPanel() {
+    document.getElementById('svgModal').style.display = 'block';
+    if (!svgInitialized) {
+        initHnNSvgViewer({
+            containerId: 'svgCanvasContainer',
+            tooltipId: 'svgTooltip',
+            listId: 'svgMarkedList',
+            regionsMeta: {{ regions_meta_json|safe }},
+            markedCodes: {{ marked_codes_json|safe }},
+            toggleUrl: "{% url 'encounter_svg_toggle' encounter.clinical_id %}",
+            csrfToken: "{{ csrf_token }}",
+            svgUrls: {
+                oral_cavity: "{% static 'svg/oral_cavity.svg' %}",
+                oc_fom: "{% static 'svg/oc_fom.svg' %}",
+                idl: "{% static 'svg/idl.svg' %}",
+            },
+            initialKey: 'oral_cavity',
+        });
+        svgInitialized = true;
+    }
+}
+function closeSvgPanel() { document.getElementById('svgModal').style.display = 'none'; }
+
+// Show initial marked chips immediately without waiting for modal open
+document.addEventListener('DOMContentLoaded', () => {
+    const meta = {{ regions_meta_json|safe }};
+    const codes = {{ marked_codes_json|safe }};
+    const listEl = document.getElementById('svgMarkedList');
+    if (listEl) {
+        if (!codes.length) {
+            listEl.innerHTML = '<span style="color:#666;">No SVG regions marked yet. Click "Open Clickable SVG Pictures" to mark lesions.</span>';
+        } else {
+            listEl.innerHTML = codes.map(c => {
+                const m = meta[c];
+                return `<span class="svg-chip">${m ? m.label + (m.side ? ' ('+m.side+')' : '') : c}</span>`;
+            }).join(' ');
+        }
+    }
+});
+
+function renumberLesions() {
+    const rows = document.querySelectorAll('#lesionsBody .lesion-row');
+    rows.forEach((r, i) => r.querySelector('.lesion-num').textContent = i + 1);
+    document.getElementById('numLesionsInput').value = rows.length;
+}
+function addLesionRow() {
+    const tbody = document.getElementById('lesionsBody');
+    const tr = document.createElement('tr');
+    tr.className = 'lesion-row';
+    tr.innerHTML = `
+        <td class="lesion-num" style="font-weight:bold;text-align:center;"></td>
+        <td><input type="text" name="lesion_site" list="hnnSiteSuggestions" placeholder="e.g. Left Buccal Mucosa" style="width:100%;padding:4px;"></td>
+        <td><select name="lesion_laterality" style="width:100%;padding:4px;"><option value="">—</option><option>Right</option><option>Left</option><option>Midline</option><option>Bilateral</option></select></td>
+        <td><input type="number" step="0.1" name="lesion_ap_mm" placeholder="mm" style="width:100%;padding:4px;"></td>
+        <td><input type="number" step="0.1" name="lesion_ll_mm" placeholder="mm" style="width:100%;padding:4px;"></td>
+        <td><input type="number" step="0.1" name="lesion_thickness_mm" placeholder="mm" style="width:100%;padding:4px;"></td>
+        <td><input type="text" name="lesion_notes" placeholder="Optional" style="width:100%;padding:4px;"></td>
+    `;
+    tbody.appendChild(tr);
+    renumberLesions();
+}
+function syncLesionRows() {
+    const target = Math.max(1, Math.min(10, parseInt(document.getElementById('numLesionsInput').value || '1', 10)));
+    const tbody = document.getElementById('lesionsBody');
+    while (tbody.querySelectorAll('.lesion-row').length < target) addLesionRow();
+    while (tbody.querySelectorAll('.lesion-row').length > target) tbody.removeChild(tbody.lastElementChild);
+    renumberLesions();
+}
+</script>
+{% endblock %}

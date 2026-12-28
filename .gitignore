@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Database
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# Sensitive configuration
+.env
+.env.*
+!.env.example
+
+# Patient files and database backups
+media/
+backups/
+*.bak
+
+# Django generated files
+staticfiles/
+
+# IDE
+.idea/
+.vscode/
+
+# Testing and logs
+.pytest_cache/
+.coverage
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db

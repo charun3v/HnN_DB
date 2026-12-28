@@ -1,0 +1,39 @@
+﻿RegionID,Structure,Side
+IDL_EPI_MED_Lt,Epiglottis medial third,Left
+IDL_EPI_MID_Lt,Epiglottis middle third,Left
+IDL_EPI_LAT_Lt,Epiglottis lateral third,Left
+IDL_EPI_MED_Rt,Epiglottis medial third,Right
+IDL_EPI_MID_Rt,Epiglottis middle third,Right
+IDL_EPI_LAT_Rt,Epiglottis lateral third,Right
+IDL_TVC_P_Rt,True vocal cord posterior third,Right
+IDL_TVC_P_Lt,True vocal cord posterior third,Left
+IDL_TVC_M_Rt,True vocal cord middle third,Right
+IDL_TVC_M_Lt,True vocal cord middle third,Left
+IDL_TVC_A_Rt,True vocal cord anterior third,Right
+IDL_TVC_A_Lt,True vocal cord anterior third,Left
+IDL_BOT_MED_Lt,Base of tongue medial,Left
+IDL_BOT_LAT_Lt,Base of tongue lateral,Left
+IDL_BOT_MED_Rt,Base of tongue medial,Right
+IDL_BOT_LAT_Rt,Base of tongue lateral,Right
+IDL_GEF_MEDIAN,Median glossoepiglottic fold,Midline
+IDL_GEF_LAT_Rt,Lateral glossoepiglottic fold,Right
+IDL_GEF_LAT_Lt,Lateral glossoepiglottic fold,Left
+IDL_AEF_LAT_Rt,Aryepiglottic fold lateral half,Right
+IDL_AEF_LAT_Lt,Aryepiglottic fold lateral half,Left
+IDL_AEF_MED_Rt,Aryepiglottic fold medial half,Right
+IDL_AEF_MED_Lt,Aryepiglottic fold medial half,Left
+IDL_VAL_Lt,Vallecula,Left
+IDL_VAL_Rt,Vallecula,Right
+IDL_ARY_Lt,Arytenoid,Left
+IDL_ARY_Rt,Arytenoid,Right
+IDL_COR_Lt,Corniculate,Left
+IDL_CUN_Lt,Cuneiform,Left
+IDL_COR_Rt,Corniculate,Right
+IDL_CUN_Rt,Cuneiform,Right
+IDL_FVC_P_Rt,False vocal cord posterior half,Right
+IDL_FVC_A_Rt,False vocal cord anterior half,Right
+IDL_FVC_A_Lt,False vocal cord anterior half,Left
+IDL_FVC_P_Lt,False vocal cord posterior half,Left
+IDL_PPW_Rt,Posterior pharyngeal wall,Right
+IDL_PPW_Lt,Posterior pharyngeal wall,Left
+IDL_POSTCRICOID,Postcricoid region,Unpaired

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Backup & Restore{% endblock %}
+{% block content %}
+<div class="section-box" style="max-width:780px;margin:0 auto;">
+    <div class="section-head"><span>💾 Database &amp; Media Backups</span></div>
+    <div class="section-body">
+        <form method="post" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;">
+            {% csrf_token %}
+            <label><input type="checkbox" name="include_media" checked> Include uploaded clinical photos &amp; documents</label>
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Create Backup Now</button>
+        </form>
+        <table class="data-table">
+            <thead><tr><th>Filename</th><th>Size (MB)</th><th>Created</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for b in backups %}
+                <tr><td>{{ b.filename }}</td><td>{{ b.size_mb }}</td><td>{{ b.created_at }}</td><td><a href="{% url 'backup_download' b.filename %}" class="btn-access" style="font-size:11px;">Download</a></td></tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align:center;color:#666;">No backups created yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

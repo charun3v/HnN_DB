@@ -1,0 +1,53 @@
+﻿RegionID,Structure,Side
+OC_AOM_Lt,Angle of mouth,Left
+OC_AOM_Rt,Angle of mouth,Right
+OC_AP_Lt,Anterior pillar,Left
+OC_AP_Rt,Anterior pillar,Right
+BOT_Lt,Base of tongue,Left
+BOT_Rt,Base of tongue,Right
+OC_BM_A_Lt,Buccal mucosa anterior,Left
+OC_BM_A_Rt,Buccal mucosa anterior,Right
+OC_BM_P_Lt,Buccal mucosa posterior,Left
+OC_BM_P_Rt,Buccal mucosa posterior,Right
+OC_FOM_A_Lt,Floor of mouth anterior,Left
+OC_FOM_A_Rt,Floor of mouth anterior,Right
+OC_FOM_P_Lt,Floor of mouth posterior,Left
+OC_FOM_P_Rt,Floor of mouth posterior,Right
+OC_HP_A_Lt,Hard palate anterior,Left
+OC_HP_A_Rt,Hard palate anterior,Right
+OC_HP_P_Lt,Hard palate posterior,Left
+OC_HP_P_Rt,Hard palate posterior,Right
+OC_ALV_LW_A_Lt,Lower alveolus anterior,Left
+OC_ALV_LW_A_Rt,Lower alveolus anterior,Right
+OC_ALV_LW_M_Lt,Lower alveolus middle,Left
+OC_ALV_LW_M_Rt,Lower alveolus middle,Right
+OC_ALV_LW_P_Lt,Lower alveolus posterior,Left
+OC_ALV_LW_P_Rt,Lower alveolus posterior,Right
+LIP_L_Lt,Lower lip,Left
+LIP_L_Rt,Lower lip,Right
+OC_TONG_L_M_Lt,Oral tongue lateral mid,Left
+OC_TONG_R_M_Rt,Oral tongue lateral mid,Right
+OC_TONG_M_M_Lt,Oral tongue medial mid,Left
+OC_TONG_M_M_Rt,Oral tongue medial mid,Right
+OC_TONG_TIP_Lt,Oral tongue tip,Left
+OC_TONG_TIP_Rt,Oral tongue tip,Right
+OC_PP_Lt,Posterior pillar,Left
+OC_PP_Rt,Posterior pillar,Right
+OC_SP_LAT_Lt,Soft palate lateral,Left
+OC_SP_LAT_Rt,Soft palate lateral,Right
+OC_SP_M_Lt,Soft palate medial,Left
+OC_SP_M_Rt,Soft palate medial,Right
+OC_TONS_Lt,Tonsil,Left
+OC_TONS_Rt,Tonsil,Right
+OC_U_ALV_A_Lt,Upper alveolus anterior,Left
+OC_U_ALV_A_Rt,Upper alveolus anterior,Right
+OC_U_ALV_P_Lt,Upper alveolus posterior,Left
+OC_U_ALV_P_Rt,Upper alveolus posterior,Right
+OC_U_GBS_A_Lt,Upper gingivobuccal sulcus anterior,Left
+OC_U_GBS_A_Rt,Upper gingivobuccal sulcus anterior,Right
+OC_U_GBS_P_Lt,Upper gingivobuccal sulcus posterior,Left
+OC_U_GBS_P_Rt,Upper gingivobuccal sulcus posterior,Right
+LIP_U_Lt,Upper lip,Left
+LIP_U_Rt,Upper lip,Right
+OC_UVULA_Lt,Uvula,Left
+OC_UVULA_Rt,Uvula,Right

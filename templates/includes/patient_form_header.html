@@ -1,0 +1,29 @@
+{% if patient %}
+<div style="background: #003366; color: #fff; padding: 7px 12px; margin-bottom: 6px; border-radius: 2px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+    <div>
+        <strong style="font-size: 14px;">{{ patient.pt_name }}</strong>
+        <span style="background: #fff; color: #003366; padding: 1px 6px; font-weight: bold; font-size: 11px; border-radius: 2px; margin-left: 6px;">{{ patient.mr_no }}</span>
+        <span style="font-size: 11px; margin-left: 8px; opacity: 0.92;">{{ patient.sex }} | {{ patient.age|default:'—' }} yrs | {{ patient.diagnosis_display }}</span>
+    </div>
+    <div style="display: flex; gap: 6px; align-items: center;">
+        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size: 11px; padding: 3px 10px;">
+            🏛️ {% if patient.open_mdt %}Open MDT ({{ patient.open_mdt.mdt_id }}){% else %}MDT{% endif %}
+        </a>
+        <a href="{% url 'mdt_patient_history' patient.mr_no %}" class="btn-access" style="font-size: 11px; padding: 3px 8px;">MDT History</a>
+        <a href="{% url 'patient_summary' patient.mr_no %}" class="btn-access" style="font-size: 11px; padding: 3px 8px;">📄 Summary</a>
+    </div>
+</div>
+<div class="pathway-strip">
+    <a href="{% url 'patient_edit' patient.mr_no %}" class="pathway-link">1. Demographics</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'history_detail' patient.mr_no %}" class="pathway-link">History</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'encounter_list' patient.mr_no %}" class="pathway-link">2. Clinical Findings</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'investigations_hub' patient.mr_no %}" class="pathway-link">Investigations</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'diagnosis_list' patient.mr_no %}" class="pathway-link">Diagnosis</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'systemic_hub' patient.mr_no %}" class="pathway-link">3. NAST</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'surgery_list' patient.mr_no %}" class="pathway-link">4. Surgery</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="pathway-link">5. RT (EBRT / Brachy / Weekly)</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'systemic_hub' patient.mr_no %}" class="pathway-link">6. Adj SAST</a><span class="pathway-arrow">→</span>
+    <a href="{% url 'followup_list' patient.mr_no %}" class="pathway-link">7. Follow-Up</a><span class="pathway-arrow">|</span>
+    <a href="{% url 'document_list' patient.mr_no %}" class="pathway-link">📁 Docs/Photos</a>
+</div>
+{% endif %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Demographics - {{ patient.mr_no }}{% else %}Register New Patient{% endif %}{% endblock %}
+{% block content %}
+{% if is_edit %}{% include 'includes/patient_form_header.html' %}{% endif %}
+<div class="section-box" style="max-width:960px;margin:0 auto;">
+    <div class="section-head">
+        <span>1. {% if is_edit %}Edit Patient Demographics ({{ patient.mr_no }}){% else %}Register New Patient{% endif %}</span>
+        {% if is_edit %}<a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a>{% endif %}
+    </div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>MR No. *</label><input type="text" name="mr_no" value="{{ patient.mr_no|default:'' }}" {% if is_edit %}readonly{% else %}required{% endif %}></div>
+            <div class="field"><label>Patient Name *</label><input type="text" name="pt_name" value="{{ patient.pt_name|default:'' }}" required></div>
+            <div class="field"><label>Sex</label><select name="sex"><option value="Male" {% if patient.sex == 'Male' or not patient %}selected{% endif %}>Male</option><option value="Female" {% if patient.sex == 'Female' %}selected{% endif %}>Female</option><option value="Other" {% if patient.sex == 'Other' %}selected{% endif %}>Other</option></select></div>
+            <div class="field"><label>Registration Date</label><input type="date" name="date_of_registration" value="{{ patient.date_of_registration|date:'Y-m-d'|default:'' }}"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>Date of Birth</label><input type="date" name="date_of_birth" value="{{ patient.date_of_birth|date:'Y-m-d'|default:'' }}"></div>
+            <div class="field" style="padding-top:16px;"><label><input type="checkbox" name="dob_is_estimated" {% if patient.dob_is_estimated %}checked{% endif %}> DOB Estimated?</label></div>
+            <div class="field"><label>Primary Phone *</label><input type="text" name="phone" value="{{ patient.phone|default:'' }}" required></div>
+            <div class="field"><label>Alternate Phone</label><input type="text" name="phone_alternate" value="{{ patient.phone_alternate|default:'' }}"></div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>Address</label><textarea name="address" rows="2">{{ patient.address|default:'' }}</textarea></div>
+            <div class="form-grid-2">
+                <div class="field"><label>State</label><select name="state" id="id_state" onchange="loadDistricts(this.value)"><option value="">-- Select State --</option>{% for s in states %}<option value="{{ s.state_id }}" {% if patient.state_id == s.state_id %}selected{% endif %}>{{ s.state_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label>District</label><select name="district" id="id_district"><option value="">-- Select District --</option>{% for d in districts %}<option value="{{ d.district_id }}" {% if patient.district_id == d.district_id %}selected{% endif %}>{{ d.district_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label>Pincode</label><input type="text" name="pincode" value="{{ patient.pincode|default:'' }}"></div>
+                <div class="field"><label>DigiPIN</label><input type="text" name="digipin" value="{{ patient.digipin|default:'' }}"></div>
+            </div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:12px;">
+            <div class="field"><label>Primary Consultant</label><select name="primary_consultant"><option value="">-- Unassigned --</option>{% for c in consultants %}<option value="{{ c.consultant_id }}" {% if patient.primary_consultant_id == c.consultant_id %}selected{% endif %}>{{ c.consultant_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Notes</label><input type="text" name="notes" value="{{ patient.notes|default:'' }}"></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Demographics</button>
+            {% if not is_edit %}<button type="submit" name="next_action" value="clinical" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">Save &amp; Go to Clinical Findings →</button>{% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function loadDistricts(stateId) {
+    const sel = document.getElementById('id_district');
+    if (!stateId) { sel.innerHTML = '<option value="">-- Select District --</option>'; return; }
+    fetch(`/api/districts/?state_id=${stateId}`).then(r=>r.json()).then(d=>{
+        sel.innerHTML = '<option value="">-- Select District --</option>' + d.districts.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+    });
+}
+</script>
+{% endblock %}

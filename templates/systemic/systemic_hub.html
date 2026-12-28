@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Systemic Therapy Hub - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box">
+    <div class="section-head">
+        <span>Systemic Therapy Hub (NAST, Concurrent &amp; Adjuvant SAST)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a href="{% url 'systemic_course_create' patient.mr_no 'nast' %}" class="btn-access" style="background:#003366;color:#fff;font-size:11px;">+ New NAST</a>
+            <a href="{% url 'systemic_course_create' patient.mr_no 'concurrent' %}" class="btn-access" style="font-size:11px;">+ Concurrent SAST</a>
+            <a href="{% url 'systemic_course_create' patient.mr_no 'adjuvant' %}" class="btn-access" style="background:#155724;color:#fff;font-size:11px;">+ Adjuvant SAST</a>
+        </div>
+    </div>
+    <div class="section-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h4 style="margin:4px 0;color:#003366;">NAST — Neoadjuvant Systemic Therapy ({{ nast_courses|length }})</h4>
+            <div style="display:flex;gap:6px;">
+                <a href="{% url 'encounter_create' patient.mr_no %}?type=Post-NAST&phase=POST_NAST" class="btn-access" style="font-size:10px;background:#e8f5e9;color:#155724;">+ Post-NAST Clinical Findings</a>
+                <a href="{% url 'investigations_hub' patient.mr_no %}?phase=POST_NAST" class="btn-access" style="font-size:10px;background:#e8f5e9;color:#155724;">🧪 Post-NAST Investigations</a>
+            </div>
+        </div>
+        <table class="data-table" style="margin-bottom:12px;">
+            <thead><tr><th>#</th><th>Regimen</th><th>Dates</th><th>Cycles</th><th>Status</th><th>Response</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for c in nast_courses %}
+                <tr><td>{{ c.course_number }}</td><td><strong>{{ c.regimen|default:c.regimen_other|default:'—' }}</strong></td><td>{{ c.start_date|default:'—' }} → {{ c.end_date|default:'—' }}</td><td>{{ c.cycles_delivered|default:0 }}/{{ c.cycles_planned|default:'—' }}</td><td>{{ c.get_status_display }}</td><td>{{ c.response_status|default:'—' }}</td><td><a href="{% url 'systemic_course_edit' patient.mr_no 'nast' c.nast_course_id %}" class="btn-access" style="font-size:10px;">Open / Cycles</a></td></tr>
+                {% empty %}<tr><td colspan="7" style="color:#666;">No NAST courses recorded.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        <h4 style="margin:4px 0;color:#003366;">Concurrent Systemic Therapy ({{ conc_courses|length }})</h4>
+        <table class="data-table" style="margin-bottom:12px;">
+            <thead><tr><th>Regimen</th><th>Linked EBRT</th><th>Dates</th><th>Cycles</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for c in conc_courses %}
+                <tr><td>{{ c.regimen|default:c.regimen_other|default:'—' }}</td><td>{% if c.ebrt_course %}EBRT #{{ c.ebrt_course.course_number }}{% else %}—{% endif %}</td><td>{{ c.start_date|default:'—' }} → {{ c.end_date|default:'—' }}</td><td>{{ c.cycles_delivered|default:0 }}/{{ c.cycles_planned|default:'—' }}</td><td>{{ c.get_status_display }}</td><td><a href="{% url 'systemic_course_edit' patient.mr_no 'concurrent' c.conc_course_id %}" class="btn-access" style="font-size:10px;">Open / Cycles</a></td></tr>
+                {% empty %}<tr><td colspan="6" style="color:#666;">No concurrent therapy recorded.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+
+        <h4 style="margin:4px 0;color:#003366;">Adjuvant SAST ({{ adj_courses|length }})</h4>
+        <table class="data-table">
+            <thead><tr><th>#</th><th>Regimen</th><th>Dates</th><th>Cycles</th><th>Status</th><th>Response</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for c in adj_courses %}
+                <tr><td>{{ c.course_number }}</td><td><strong>{{ c.regimen|default:c.regimen_other|default:'—' }}</strong></td><td>{{ c.start_date|default:'—' }} → {{ c.end_date|default:'—' }}</td><td>{{ c.cycles_delivered|default:0 }}/{{ c.cycles_planned|default:'—' }}</td><td>{{ c.get_status_display }}</td><td>{{ c.response_status|default:'—' }}</td><td><a href="{% url 'systemic_course_edit' patient.mr_no 'adjuvant' c.adj_course_id %}" class="btn-access" style="font-size:10px;">Open / Cycles</a></td></tr>
+                {% empty %}<tr><td colspan="7" style="color:#666;">No Adjuvant SAST recorded.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

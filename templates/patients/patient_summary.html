@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Patient Summary - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <h3 style="margin:0;color:#003366;">Comprehensive Head &amp; Neck Clinical Summary</h3>
+    <div style="display:flex;gap:6px;">
+        <a href="{% url 'patient_summary_pdf' patient.mr_no %}" target="_blank" class="btn-access" style="background:#eef6ff;color:#003366;font-weight:bold;">📄 A4 Summary PDF</a>
+        {% if encounters.first %}<a href="{% url 'examination_pdf' encounters.first.clinical_id %}" target="_blank" class="btn-access" style="background:#eef6ff;color:#003366;font-weight:bold;">🩺 Latest Exam + SVGs PDF</a>{% endif %}
+        <button onclick="window.print()" class="btn-access">🖨️ Print</button>
+        {% if CAN_DELETE_PATIENT %}<a href="{% url 'patient_delete' patient.mr_no %}" class="btn-access" style="color:#b00000;">🗑️ Delete</a>{% endif %}
+    </div>
+</div>
+
+<div class="section-box">
+    <div class="section-head"><span>1. Clinical Encounters, Lesions &amp; SVG Markings</span><a href="{% url 'encounter_create' patient.mr_no %}" class="btn-access" style="font-size:10px;">+ New Encounter</a></div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Date</th><th>Type / Phase</th><th>Lesions (AP × LL × Thickness mm)</th><th>Response</th><th>SVG Regions</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for e in encounters %}
+                <tr>
+                    <td>{{ e.encounter_date }}</td>
+                    <td>{{ e.encounter_type }} / {{ e.phase_tag|default:'—' }}</td>
+                    <td>{% for l in e.active_lesions %}<div><strong>#{{ l.lesion_number }}</strong> {{ l.site }}: {{ l.dimensions_display }}</div>{% empty %}—{% endfor %}</td>
+                    <td>{{ e.overall_response|default:'—' }}</td>
+                    <td>{{ e.active_svg_findings.count }} region(s)</td>
+                    <td><a href="{% url 'encounter_edit' e.clinical_id %}" class="btn-access" style="font-size:10px;">Open</a> <a href="{% url 'examination_pdf' e.clinical_id %}" target="_blank" class="btn-access" style="font-size:10px;">PDF</a></td>
+                </tr>
+                {% empty %}<tr><td colspan="6" style="color:#666;">No clinical encounters yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="form-grid-2">
+    <div class="section-box">
+        <div class="section-head"><span>2. Surgeries ({{ surgeries|length }})</span><a href="{% url 'surgery_create' patient.mr_no %}" class="btn-access" style="font-size:10px;">+ Add Surgery</a></div>
+        <div class="section-body">
+            {% for s in surgeries %}
+            <div style="border-bottom:1px solid #eee;padding:4px 0;">
+                <strong>{{ s.surgery_date|default:'—' }}: {{ s.procedure_name }}</strong> ({{ s.surgical_intent|default:'—' }})<br>
+                <span style="font-size:11px;color:#555;">Margin: {{ s.margin_status|default:'—' }} | DOI: {{ s.doi_mm|default:'—' }}mm | Nodes: {{ s.nodes_positive|default:0 }}/{{ s.nodes_examined|default:0 }}</span>
+                <a href="{% url 'surgery_edit' patient.mr_no s.surgery_id %}" style="font-size:11px;margin-left:6px;">Edit</a>
+            </div>
+            {% empty %}<span style="color:#666;">No surgeries recorded.</span>{% endfor %}
+        </div>
+    </div>
+    <div class="section-box">
+        <div class="section-head"><span>3. Radiotherapy (EBRT / Brachy / Weekly)</span><a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="btn-access" style="font-size:10px;">Open RT Hub</a></div>
+        <div class="section-body">
+            {% for r in ebrt_courses %}<div><strong>EBRT #{{ r.course_number }}</strong>: {{ r.technique|default:'—' }} | {{ r.delivered_dose_gy|default:r.planned_dose_gy|default:'—' }} Gy ({{ r.status }})</div>{% endfor %}
+            {% for b in brachy_courses %}<div><strong>Brachy #{{ b.course_number }}</strong>: {{ b.number_of_planes }} plane(s) | {{ b.dose_prescribed_gy|default:'—' }} Gy | {{ b.get_timing_relative_to_ebrt_display }}</div>{% endfor %}
+            {% if weekly_rt_reviews %}<div style="margin-top:4px;font-size:11px;color:#003366;">{{ weekly_rt_reviews|length }} Weekly RT review(s) recorded.</div>{% endif %}
+            {% if not ebrt_courses and not brachy_courses %}<span style="color:#666;">No radiotherapy recorded.</span>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="form-grid-2">
+    <div class="section-box">
+        <div class="section-head"><span>4. Systemic Therapy (NAST / Conc / Adj SAST)</span><a href="{% url 'systemic_hub' patient.mr_no %}" class="btn-access" style="font-size:10px;">Open Hub</a></div>
+        <div class="section-body">
+            {% for n in nast_courses %}<div><strong>NAST #{{ n.course_number }}</strong>: {{ n.regimen|default:n.regimen_other }} ({{ n.cycles_delivered|default:0 }}/{{ n.cycles_planned|default:'—' }} cyc) {{ n.response_status|default:'' }}</div>{% endfor %}
+            {% for c in conc_courses %}<div><strong>Concurrent</strong>: {{ c.regimen|default:c.regimen_other }} ({{ c.cycles_delivered|default:0 }} cyc)</div>{% endfor %}
+            {% for a in adj_courses %}<div><strong>Adj SAST #{{ a.course_number }}</strong>: {{ a.regimen|default:a.regimen_other }} ({{ a.cycles_delivered|default:0 }} cyc)</div>{% endfor %}
+            {% if not nast_courses and not conc_courses and not adj_courses %}<span style="color:#666;">No systemic therapy recorded.</span>{% endif %}
+        </div>
+    </div>
+    <div class="section-box">
+        <div class="section-head"><span>5. MDT History ({{ mdt_cases|length }})</span><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:10px;">MDT</a></div>
+        <div class="section-body">
+            {% for m in mdt_cases %}
+            <div style="border-bottom:1px solid #eee;padding:4px 0;">
+                <a href="{% url 'mdt_detail' m.mdt_id_pk %}"><strong>{{ m.mdt_id }}</strong></a> — {{ m.purpose|default:'MDT' }}
+                <span class="{% if m.status == 'Approved' %}badge-approved{% elif m.status == 'Not Done' %}badge-not-done{% else %}badge-mdt-open{% endif %}">{{ m.status }}</span>
+                <div style="font-size:11px;color:#555;">{{ m.not_done_reason|default:m.consensus|truncatechars:120 }}</div>
+            </div>
+            {% empty %}<span style="color:#666;">No MDT discussions yet.</span>{% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

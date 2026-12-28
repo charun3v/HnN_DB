@@ -1,0 +1,127 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ APP_TITLE }}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/access_theme.css' %}">
+    <style>
+        .region-marked { fill: #ff2a2a !important; fill-opacity: 0.78 !important; stroke: #880000 !important; vector-effect: non-scaling-stroke !important; }
+        .region-hover { stroke: #003366 !important; stroke-width: 2 !important; vector-effect: non-scaling-stroke !important; fill-opacity: 0.9 !important; }
+        .svg-chip { display: inline-flex; align-items: center; gap: 5px; background: #ffe5e5; color: #880000; border: 1px solid #f5b5b5; padding: 2px 7px; border-radius: 12px; font-size: 11px; margin: 2px; }
+        .svg-chip button { background: none; border: none; color: #880000; font-weight: bold; cursor: pointer; padding: 0 2px; font-size: 12px; }
+        .svg-tab-btn { padding: 5px 12px; border: 1px solid #8a9ab0; background: #e8eef4; color: #003366; font-weight: 600; font-size: 12px; cursor: pointer; border-radius: 2px; }
+        .svg-tab-btn.active { background: #003366; color: #fff; border-color: #002244; }
+        .svg-tooltip { position: fixed; display: none; z-index: 9999; background: #002244; color: #fff; padding: 4px 8px; border-radius: 3px; font-size: 11px; pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+        .badge-mdt-open { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        .badge-approved { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        .badge-draft { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        .badge-scheduled { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        .badge-locked { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        .badge-not-done { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; }
+        .btn-mdt { background: #7c2d12 !important; color: #fff !important; border-color: #431407 !important; font-weight: bold !important; }
+        .btn-mdt:hover { background: #9a3412 !important; }
+        .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .section-box { background: #fff; border: 1px solid #b8c4d2; margin-bottom: 12px; }
+        .section-head { background: #e8eef4; border-bottom: 1px solid #b8c4d2; padding: 5px 10px; font-weight: bold; font-size: 12px; color: #003366; display: flex; justify-content: space-between; align-items: center; }
+        .section-body { padding: 10px; }
+        .field label { display: block; font-size: 11px; font-weight: 600; color: #333; margin-bottom: 2px; }
+        .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="time"],
+        .field input[type="email"], .field input[type="password"], .field select, .field textarea {
+            width: 100%; padding: 4px 6px; border: 1px solid #8a9ab0; font-size: 12px; font-family: inherit; background: #fff; border-radius: 2px;
+        }
+        table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; }
+        table.data-table th { background: #e4e2d5; color: #003366; border: 1px solid #b8c4d2; padding: 5px 7px; text-align: left; font-size: 11px; }
+        table.data-table td { border: 1px solid #d0d7de; padding: 5px 7px; vertical-align: top; }
+        table.data-table tr:nth-child(even) td { background: #f7f9fc; }
+        .photo-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+        .photo-card { border: 1px solid #b8c4d2; background: #fff; padding: 5px; width: 155px; font-size: 11px; border-radius: 2px; }
+        .photo-card img { width: 100%; height: 110px; object-fit: cover; display: block; border: 1px solid #ddd; }
+        .pathway-strip { display: flex; flex-wrap: wrap; gap: 4px; background: #f0f4f8; border: 1px solid #c2d2e2; padding: 5px 8px; margin-bottom: 10px; align-items: center; }
+        .pathway-link { padding: 3px 8px; font-size: 11px; border: 1px solid #9ab0c7; background: #fff; color: #003366; text-decoration: none; border-radius: 2px; font-weight: 600; }
+        .pathway-link:hover { background: #e0eefb; }
+        .pathway-arrow { color: #7088a0; font-size: 11px; }
+        .msg-alert { padding: 7px 12px; margin-bottom: 8px; border-radius: 2px; font-size: 12px; border: 1px solid #ccc; }
+        .msg-success { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .msg-error { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .msg-warning { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+        .msg-info { background: #d1ecf1; color: #0c5460; border-color: #bee5eb; }
+        .tile-btn { display: block; text-align: center; padding: 4px 2px; font-size: 10px; font-weight: 600; border-radius: 2px; text-decoration: none; border: 1px solid #ccc; background: #f8f9fa; color: #555; }
+        .tile-done { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .tile-partial { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+        .mr-badge { font-family: Consolas, monospace; font-weight: bold; font-size: 11px; background: #e0ecf8; color: #003366; padding: 1px 5px; border-radius: 2px; display: inline-block; }
+        .pt-link { font-weight: bold; color: #003366; text-decoration: none; display: block; margin-top: 2px; }
+        .pt-link:hover { text-decoration: underline; }
+        .pt-site-badge { font-size: 10px; background: #eef2f7; color: #334155; border: 1px solid #cbd5e1; padding: 1px 4px; border-radius: 2px; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="access-app-header">
+        <div class="app-title" style="display: flex; flex-direction: column; line-height: 1.25; padding: 2px 0;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 16px;">🏥</span>
+                <span style="font-size: 15px; font-weight: bold; letter-spacing: 0.4px;">Head &amp; Neck Oncology Database &amp; MDT</span>
+                <span style="font-size: 10px; font-weight: normal; opacity: 0.85;">[{{ APP_VERSION }}]</span>
+            </div>
+            <div style="font-size: 11px; opacity: 0.92; font-weight: 500; margin-left: 24px; color: #e2edfa;">
+                Kidwai Memorial Institute of Oncology
+            </div>
+        </div>
+        <div class="app-user">
+            {% if user.is_authenticated %}
+                <span>👤 <strong>{{ user.first_name|default:user.username }}</strong>
+                {% if user.profile.department %} | {{ user.profile.department.name }}{% endif %}
+                {% if CURRENT_ROLE %} ({{ CURRENT_ROLE.role_name }}){% endif %}</span>
+                <span style="opacity: 0.5;">|</span>
+                <a href="{% url 'logout' %}">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if user.is_authenticated %}
+    <nav class="access-toolbar" style="flex-wrap: wrap;">
+        <a href="{% url 'dashboard' %}" class="btn-access btn-primary-action">🏠 Dashboard</a>
+        {% if patient and patient.mr_no %}
+            <a href="{% url 'patient_dashboard' patient.mr_no %}" class="btn-access" style="background: #003366; color: #fff; font-weight: bold;">↩️ Patient Dashboard</a>
+            <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" title="Open active incomplete MDT or start a new MDT">🏛️ MDT {% if patient.open_mdt %}(Open){% endif %}</a>
+        {% endif %}
+        <a href="{% url 'patient_register' %}" class="btn-access">➕ Register Patient</a>
+        <a href="{% url 'patient_search' %}" class="btn-access">🔍 Search Patients</a>
+        <a href="{% url 'mdt_by_date' %}" class="btn-access" style="color: #7c2d12; font-weight: bold;">📋 MDT Worklist {% if OPEN_MDT_COUNT %}({{ OPEN_MDT_COUNT }}){% endif %}</a>
+        {% if CAN_EXPORT_DATA %}
+            <a href="{% url 'export_data' %}?format=xlsx" class="btn-access" style="color: #003366; font-weight: bold;">📊 Export Excel</a>
+        {% endif %}
+        {% if CAN_MANAGE_USERS %}
+            <a href="{% url 'user_list' %}" class="btn-access" style="color: #003366; font-weight: bold;">👥 Users {% if PENDING_APPROVALS_COUNT %}({{ PENDING_APPROVALS_COUNT }}){% endif %}</a>
+        {% endif %}
+        {% if CAN_MANAGE_ROLES %}
+            <a href="{% url 'role_dashboard' %}" class="btn-access" style="color: #003366; font-weight: bold;">🛡️ Roles</a>
+        {% endif %}
+        {% if IS_ADMIN %}
+            <a href="{% url 'lookup_manager_default' %}" class="btn-access" style="color: #003366; font-weight: bold;">⚙️ Lookups</a>
+            <a href="{% url 'backup_manager' %}" class="btn-access" style="color: #003366; font-weight: bold;">💾 Backup</a>
+            <a href="{% url 'audit_log' %}" class="btn-access" style="color: #003366; font-weight: bold;">📜 Audit</a>
+        {% endif %}
+        <div style="flex-grow: 1;"></div>
+        <span style="font-size: 11px; color: #555;">{{ "now"|date:"D, d M Y" }}</span>
+    </nav>
+    {% endif %}
+
+    <main class="access-container" style="padding: 10px 14px; max-width: 1480px; margin: 0 auto;">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="msg-alert msg-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
