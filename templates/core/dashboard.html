@@ -43,6 +43,7 @@
                     <th style="text-align:center;">Follow-Up</th>
                     <th style="text-align:center;">MDT</th>
                     <th style="text-align:center;">Docs</th>
+                    <th style="text-align:center;">Journey</th>
                     <th style="text-align:center;">Summary</th>
                 </tr>
             </thead>
@@ -80,6 +81,7 @@
                         </a>
                     </td>
                     <td><a href="{% url 'document_list' pt.mr_no %}" class="tile-btn {% if pt.doc_count %}tile-done{% endif %}">{{ pt.doc_count }}</a></td>
+                    <td><a href="{% url 'treatment_journey' pt.mr_no %}" class="tile-btn" style="background:#003366;color:#fff;font-weight:bold;">Journey</a></td>
                     <td><a href="{% url 'patient_summary' pt.mr_no %}" class="tile-btn" style="background:#eef6ff;color:#003366;">View</a></td>
                 </tr>
                 {% empty %}

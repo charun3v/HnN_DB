@@ -17,4 +17,5 @@ urlpatterns = [
     path('patient/<str:mr_no>/surgeries/', views.surgery_list_view, name='surgery_list'),
     path('patient/<str:mr_no>/surgeries/new/', views.surgery_form_view, name='surgery_create'),
     path('patient/<str:mr_no>/surgeries/<int:surgery_id>/edit/', views.surgery_form_view, name='surgery_edit'),
+    path('patient/<str:mr_no>/surgeries/<int:surgery_id>/pdf/', pdf_reports.operative_pdf_view, name='operative_pdf'),
 ]

@@ -151,6 +151,7 @@ class Encounter(models.Model):
     """Clinical findings encounter (Baseline, Post-NAST, Pre-RT, Post-Op, Follow-up, Recurrence)."""
     clinical_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='encounters')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='encounters')
     encounter_type = models.ForeignKey(EncounterType, on_delete=models.SET_NULL, null=True, blank=True)
     phase_tag = models.ForeignKey(PhaseTag, on_delete=models.SET_NULL, null=True, blank=True, related_name='encounters')
     encounter_date = models.DateField(default=date.today)
@@ -439,6 +440,7 @@ class SurgeryRecord(models.Model):
 
     surgery_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='surgeries')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='surgeries')
     phase_tag = models.ForeignKey(PhaseTag, on_delete=models.SET_NULL, null=True, blank=True)
     surgery_date = models.DateField(null=True, blank=True)
     procedure_name = models.CharField(max_length=250)
@@ -466,7 +468,15 @@ class SurgeryRecord(models.Model):
     path_n = models.CharField(max_length=30, blank=True, null=True, verbose_name="pN")
     pathology_notes = models.TextField(blank=True, null=True)
     operative_notes = models.TextField(blank=True, null=True)
-    complications = models.TextField(blank=True, null=True)
+    special_notes = models.TextField(
+        blank=True, null=True,
+        verbose_name="Special Notes (shown in Patient Summary)",
+    )
+    post_op_complications = models.BooleanField(
+        null=True, blank=True, default=None,
+        verbose_name="Any Post-op Complications?",
+    )
+    complications = models.TextField(blank=True, null=True, verbose_name="Post-op Complication Details")
 
     entered_by = models.CharField(max_length=100, blank=True, null=True)
     entered_on = models.DateTimeField(default=timezone.now)

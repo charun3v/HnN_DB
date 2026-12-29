@@ -2,9 +2,11 @@ from datetime import date
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.http import JsonResponse
 
 from patients.models import Patient
 from core.models import ComplianceReason, TREATMENT_STATUS_CHOICES
+from core.permissions import is_admin_user
 from core.audit import log_action
 from documents.models import ClinicalPhoto
 from documents.views import save_uploaded_photos
@@ -12,6 +14,9 @@ from radiotherapy.models import (
     EBRTIntent, EBRTTechnique, EBRTSite, TreatmentCentre, RTMachine, InterruptionReason,
     EBRTCourse, EBRTCourseSite, EBRTInterruption, BrachyCourse, WeeklyRTFollowUp,
     FEEDING_TUBE_CHOICES,
+)
+from radiotherapy.scheduler_bridge import (
+    get_scheduler_db_path, set_scheduler_db_path, test_scheduler_connection, fetch_ebrt_schedules_for_mr,
 )
 
 
@@ -106,6 +111,7 @@ def ebrt_form_view(request, mr_no, ebrt_course_id=None):
         return redirect('ebrt_edit', mr_no=patient.mr_no, ebrt_course_id=obj.ebrt_course_id)
 
     photos = ClinicalPhoto.objects.filter(module='ebrt', object_id=course.ebrt_course_id, soft_deleted=False) if course else []
+    sched_rows, sched_err = fetch_ebrt_schedules_for_mr(patient.mr_no, name_query=patient.pt_name)
     return render(request, 'radiotherapy/ebrt_form.html', {
         'patient': patient,
         'course': course,
@@ -120,6 +126,37 @@ def ebrt_form_view(request, mr_no, ebrt_course_id=None):
         'photos': photos,
         'sites_saved': list(course.sites.select_related('site')) if course else [],
         'interruptions': list(course.interruptions.select_related('reason')) if course else [],
+        'scheduler_schedules': sched_rows,
+        'scheduler_error': sched_err,
+    })
+
+
+@login_required
+def scheduler_lookup_api(request, mr_no):
+    patient = get_object_or_404(Patient, mr_no=mr_no, soft_deleted=False)
+    rows, err = fetch_ebrt_schedules_for_mr(patient.mr_no, name_query=request.GET.get('q') or patient.pt_name)
+    return JsonResponse({'ok': err is None, 'error': err, 'schedules': rows})
+
+
+@login_required
+def scheduler_settings_view(request):
+    if not is_admin_user(request.user):
+        messages.error(request, 'Only Administrators can configure PT Scheduler integration.')
+        return redirect('dashboard')
+    if request.method == 'POST':
+        new_path = request.POST.get('scheduler_db_path', '').strip()
+        set_scheduler_db_path(new_path)
+        log_action(request.user, 'UPDATE', 'tblAppSettings', 'scheduler_db_path', f'Set PT Scheduler DB path: {new_path}')
+        messages.success(request, 'PT Scheduler DB path saved.')
+        return redirect('scheduler_settings')
+    db_path = get_scheduler_db_path()
+    ok, msg, pt_cnt, rt_cnt = test_scheduler_connection(db_path)
+    return render(request, 'radiotherapy/scheduler_settings.html', {
+        'scheduler_db_path': db_path,
+        'conn_ok': ok,
+        'conn_msg': msg,
+        'pt_cnt': pt_cnt,
+        'rt_cnt': rt_cnt,
     })
 
 

@@ -12,54 +12,62 @@
     </div>
 </div>
 
+<!-- Clubbed Procedures & Tagged Pathology -->
+{% if procedures or standalone_pathology %}
 <div class="section-box">
-    <div class="section-head"><span>1. Clinical Encounters, Lesions &amp; SVG Markings</span><a href="{% url 'encounter_create' patient.mr_no %}" class="btn-access" style="font-size:10px;">+ New Encounter</a></div>
+    <div class="section-head"><span>🔬 Diagnostic Procedures &amp; Clubbed Pathology Reports</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:10px;">Open Investigations</a></div>
     <div class="section-body">
-        <table class="data-table">
-            <thead><tr><th>Date</th><th>Type / Phase</th><th>Lesions (AP × LL × Thickness mm)</th><th>Response</th><th>SVG Regions</th><th>Action</th></tr></thead>
-            <tbody>
-                {% for e in encounters %}
-                <tr>
-                    <td>{{ e.encounter_date }}</td>
-                    <td>{{ e.encounter_type }} / {{ e.phase_tag|default:'—' }}</td>
-                    <td>{% for l in e.active_lesions %}<div><strong>#{{ l.lesion_number }}</strong> {{ l.site }}: {{ l.dimensions_display }}</div>{% empty %}—{% endfor %}</td>
-                    <td>{{ e.overall_response|default:'—' }}</td>
-                    <td>{{ e.active_svg_findings.count }} region(s)</td>
-                    <td><a href="{% url 'encounter_edit' e.clinical_id %}" class="btn-access" style="font-size:10px;">Open</a> <a href="{% url 'examination_pdf' e.clinical_id %}" target="_blank" class="btn-access" style="font-size:10px;">PDF</a></td>
-                </tr>
-                {% empty %}<tr><td colspan="6" style="color:#666;">No clinical encounters yet.</td></tr>{% endfor %}
-            </tbody>
-        </table>
+        {% for pr in procedures %}
+        <div style="border-bottom:1px solid #e2e8f0;padding:5px 0;font-size:12px;">
+            <strong>{{ pr.procedure_date }} — {{ pr.procedure_type|default:'Procedure' }}:</strong> {{ pr.impression|default:pr.findings|truncatechars:140 }}
+            {% for path in pr.pathology_reports.all %}
+            <div style="margin-left:18px;background:#e8f5e9;border-left:3px solid #155724;padding:3px 8px;margin-top:3px;font-size:11px;">
+                ↳ <strong>Pathology ({{ path.path_date }}):</strong> {{ path.histology|default:'' }} {{ path.grade|default:'' }} — {{ path.impression|default:path.details|truncatechars:140 }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        {% for path in standalone_pathology %}
+        <div style="border-bottom:1px solid #e2e8f0;padding:5px 0;font-size:12px;">
+            <strong>Pathology ({{ path.path_date }}) {% if path.procedure_type %}[{{ path.procedure_type }}]{% endif %}:</strong> {{ path.histology|default:'' }} — {{ path.impression|default:path.details|truncatechars:140 }}
+        </div>
+        {% endfor %}
     </div>
 </div>
+{% endif %}
 
 <div class="form-grid-2">
     <div class="section-box">
-        <div class="section-head"><span>2. Surgeries ({{ surgeries|length }})</span><a href="{% url 'surgery_create' patient.mr_no %}" class="btn-access" style="font-size:10px;">+ Add Surgery</a></div>
+        <div class="section-head"><span>Surgeries &amp; Special Notes ({{ surgeries|length }})</span><a href="{% url 'surgery_create' patient.mr_no %}" class="btn-access" style="font-size:10px;">+ Add Surgery</a></div>
         <div class="section-body">
             {% for s in surgeries %}
-            <div style="border-bottom:1px solid #eee;padding:4px 0;">
-                <strong>{{ s.surgery_date|default:'—' }}: {{ s.procedure_name }}</strong> ({{ s.surgical_intent|default:'—' }})<br>
-                <span style="font-size:11px;color:#555;">Margin: {{ s.margin_status|default:'—' }} | DOI: {{ s.doi_mm|default:'—' }}mm | Nodes: {{ s.nodes_positive|default:0 }}/{{ s.nodes_examined|default:0 }}</span>
-                <a href="{% url 'surgery_edit' patient.mr_no s.surgery_id %}" style="font-size:11px;margin-left:6px;">Edit</a>
+            <div style="border-bottom:1px solid #eee;padding:5px 0;">
+                <strong>{{ s.surgery_date|default:'—' }}: {{ s.procedure_name }}</strong>
+                <a href="{% url 'operative_pdf' patient.mr_no s.surgery_id %}" target="_blank" style="font-size:10px;margin-left:6px;">🖨️ Operative PDF</a>
+                <a href="{% url 'surgery_edit' patient.mr_no s.surgery_id %}" style="font-size:10px;margin-left:4px;">Edit</a>
+                {% if s.special_notes %}<div style="margin-top:3px;background:#fff8e1;border-left:3px solid #f59e0b;padding:3px 7px;font-size:11px;"><strong>Special Note:</strong> {{ s.special_notes }}</div>{% endif %}
+                {% if s.post_op_complications %}<div style="font-size:11px;color:#b00000;"><strong>Complications:</strong> {{ s.complications|default:'Yes' }}</div>{% endif %}
+                {% for path in s.pathology_reports.all %}
+                <div style="margin-left:12px;background:#e8f5e9;border-left:3px solid #155724;padding:3px 7px;margin-top:3px;font-size:11px;">↳ <strong>Tagged Pathology ({{ path.path_date }}):</strong> {{ path.histology|default:'' }} — {{ path.impression|default:path.details|truncatechars:120 }}</div>
+                {% endfor %}
             </div>
             {% empty %}<span style="color:#666;">No surgeries recorded.</span>{% endfor %}
         </div>
     </div>
     <div class="section-box">
-        <div class="section-head"><span>3. Radiotherapy (EBRT / Brachy / Weekly)</span><a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="btn-access" style="font-size:10px;">Open RT Hub</a></div>
+        <div class="section-head"><span>Radiotherapy &amp; Other Treatments</span><a href="{% url 'treatment_journey' patient.mr_no %}" class="btn-access" style="font-size:10px;">Journey</a></div>
         <div class="section-body">
             {% for r in ebrt_courses %}<div><strong>EBRT #{{ r.course_number }}</strong>: {{ r.technique|default:'—' }} | {{ r.delivered_dose_gy|default:r.planned_dose_gy|default:'—' }} Gy ({{ r.status }})</div>{% endfor %}
             {% for b in brachy_courses %}<div><strong>Brachy #{{ b.course_number }}</strong>: {{ b.number_of_planes }} plane(s) | {{ b.dose_prescribed_gy|default:'—' }} Gy | {{ b.get_timing_relative_to_ebrt_display }}</div>{% endfor %}
-            {% if weekly_rt_reviews %}<div style="margin-top:4px;font-size:11px;color:#003366;">{{ weekly_rt_reviews|length }} Weekly RT review(s) recorded.</div>{% endif %}
-            {% if not ebrt_courses and not brachy_courses %}<span style="color:#666;">No radiotherapy recorded.</span>{% endif %}
+            {% for ot in other_treatments %}<div style="margin-top:3px;"><strong>{{ ot.modality|default:'Other' }}:</strong> {{ ot.title }} {{ ot.dose_details|default:'' }}{% if ot.special_notes %}<div style="background:#fff8e1;padding:2px 6px;font-size:11px;"><strong>Special Note:</strong> {{ ot.special_notes }}</div>{% endif %}</div>{% endfor %}
+            {% if not ebrt_courses and not brachy_courses and not other_treatments %}<span style="color:#666;">No radiotherapy / other treatments recorded.</span>{% endif %}
         </div>
     </div>
 </div>
 
 <div class="form-grid-2">
     <div class="section-box">
-        <div class="section-head"><span>4. Systemic Therapy (NAST / Conc / Adj SAST)</span><a href="{% url 'systemic_hub' patient.mr_no %}" class="btn-access" style="font-size:10px;">Open Hub</a></div>
+        <div class="section-head"><span>Systemic Therapy</span><a href="{% url 'systemic_hub' patient.mr_no %}" class="btn-access" style="font-size:10px;">Open Hub</a></div>
         <div class="section-body">
             {% for n in nast_courses %}<div><strong>NAST #{{ n.course_number }}</strong>: {{ n.regimen|default:n.regimen_other }} ({{ n.cycles_delivered|default:0 }}/{{ n.cycles_planned|default:'—' }} cyc) {{ n.response_status|default:'' }}</div>{% endfor %}
             {% for c in conc_courses %}<div><strong>Concurrent</strong>: {{ c.regimen|default:c.regimen_other }} ({{ c.cycles_delivered|default:0 }} cyc)</div>{% endfor %}
@@ -68,7 +76,7 @@
         </div>
     </div>
     <div class="section-box">
-        <div class="section-head"><span>5. MDT History ({{ mdt_cases|length }})</span><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:10px;">MDT</a></div>
+        <div class="section-head"><span>MDT History ({{ mdt_cases|length }})</span><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:10px;">MDT</a></div>
         <div class="section-body">
             {% for m in mdt_cases %}
             <div style="border-bottom:1px solid #eee;padding:4px 0;">

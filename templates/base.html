@@ -93,9 +93,10 @@
         {% endif %}
         <a href="{% url 'patient_register' %}" class="btn-access">➕ Register Patient</a>
         <a href="{% url 'patient_search' %}" class="btn-access">🔍 Search Patients</a>
+        <a href="{% url 'worklists_hub' %}" class="btn-access" style="color: #003366; font-weight: bold;">🗂️ Worklists</a>
         <a href="{% url 'mdt_by_date' %}" class="btn-access" style="color: #7c2d12; font-weight: bold;">📋 MDT Worklist {% if OPEN_MDT_COUNT %}({{ OPEN_MDT_COUNT }}){% endif %}</a>
-        {% if CAN_EXPORT_DATA %}
-            <a href="{% url 'export_data' %}?format=xlsx" class="btn-access" style="color: #003366; font-weight: bold;">📊 Export Excel</a>
+        {% if IS_ADMIN_OR_SUBADMIN %}
+            <a href="{% url 'export_hub' %}" class="btn-access" style="color: #003366; font-weight: bold;">📊 Export / Research</a>
         {% endif %}
         {% if CAN_MANAGE_USERS %}
             <a href="{% url 'user_list' %}" class="btn-access" style="color: #003366; font-weight: bold;">👥 Users {% if PENDING_APPROVALS_COUNT %}({{ PENDING_APPROVALS_COUNT }}){% endif %}</a>
@@ -105,6 +106,9 @@
         {% endif %}
         {% if IS_ADMIN %}
             <a href="{% url 'lookup_manager_default' %}" class="btn-access" style="color: #003366; font-weight: bold;">⚙️ Lookups</a>
+            <a href="{% url 'form_config' %}" class="btn-access" style="color: #003366; font-weight: bold;">🧩 Form Config</a>
+            <a href="{% url 'print_settings' %}" class="btn-access" style="color: #003366; font-weight: bold;">🖨️ Print Settings</a>
+            <a href="{% url 'scheduler_settings' %}" class="btn-access" style="color: #003366; font-weight: bold;">🔗 PT Scheduler</a>
             <a href="{% url 'backup_manager' %}" class="btn-access" style="color: #003366; font-weight: bold;">💾 Backup</a>
             <a href="{% url 'audit_log' %}" class="btn-access" style="color: #003366; font-weight: bold;">📜 Audit</a>
         {% endif %}

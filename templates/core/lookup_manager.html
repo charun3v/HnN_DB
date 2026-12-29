@@ -4,14 +4,21 @@
 <div style="display:grid;grid-template-columns:250px 1fr;gap:12px;">
     <div class="section-box">
         <div class="section-head"><span>Lookup Categories</span></div>
-        <div class="section-body" style="padding:4px;max-height:72vh;overflow-y:auto;">
+        <div class="section-body" style="padding:4px;max-height:74vh;overflow-y:auto;">
             {% for key, lbl in categories %}
             <a href="{% url 'lookup_manager' key %}" style="display:block;padding:4px 8px;font-size:12px;text-decoration:none;border-radius:2px;margin-bottom:2px;{% if key == current_category %}background:#003366;color:#fff;font-weight:bold;{% else %}color:#003366;{% endif %}">{{ lbl }}</a>
             {% endfor %}
         </div>
     </div>
     <div class="section-box">
-        <div class="section-head"><span>⚙️ {{ current_label }}</span></div>
+        <div class="section-head">
+            <span>⚙️ {{ current_label }}</span>
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="sort_alpha">
+                <button type="submit" class="btn-access" style="font-size:11px;background:#eef6ff;color:#003366;font-weight:bold;">🔤 Sort Alphabetically (A–Z)</button>
+            </form>
+        </div>
         <div class="section-body">
             <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px;padding:8px;background:#f4f7fb;border:1px solid #d0d7de;">
                 {% csrf_token %}
@@ -20,26 +27,60 @@
                 {% for ef in extra_fields %}
                     {% if ef == 'counts_for_quorum' %}
                         <label style="font-size:12px;padding-bottom:4px;"><input type="checkbox" name="counts_for_quorum"> Counts for MDT Quorum</label>
+                    {% elif ef == 'department' %}
+                        <div class="field"><label>Department</label><select name="department"><option value="">—</option>{% for d in all_departments %}<option value="{{ d.department_id }}">{{ d.name }}</option>{% endfor %}</select></div>
                     {% else %}
                         <div class="field"><label>{{ ef }}</label><input type="text" name="{{ ef }}"></div>
                     {% endif %}
                 {% endfor %}
                 <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">➕ Add</button>
             </form>
-            <table class="data-table">
-                <thead><tr><th>ID</th><th>Name</th>{% for ef in extra_fields %}<th>{{ ef }}</th>{% endfor %}<th>Active</th><th>Actions</th></tr></thead>
-                <tbody>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px;color:#555;">
+                <span>💡 Drag rows by the <strong>⋮⋮</strong> handle to reorder manually — changes save automatically.</span>
+                <span id="reorderStatus" style="font-weight:bold;color:#155724;display:none;">✓ Order saved</span>
+            </div>
+
+            <table class="data-table" id="lookupTable">
+                <thead><tr><th style="width:68px;">Drag / #</th><th>Name</th>{% for ef in extra_fields %}<th>{{ ef }}</th>{% endfor %}<th style="width:70px;">Active</th><th style="width:290px;">Actions (Edit / Delete / Toggle)</th></tr></thead>
+                <tbody id="lookupTbody">
                     {% for it in items %}
-                    <tr>
-                        <td>{{ it.id }}</td>
-                        <td><strong>{{ it.name }}</strong></td>
-                        {% for k, v in it.extras.items %}<td>{{ v|default:'—' }}</td>{% endfor %}
-                        <td>{% if it.is_active %}<span class="badge-approved">Yes</span>{% else %}<span class="badge-locked">No</span>{% endif %}</td>
-                        <td style="display:flex;gap:4px;">
-                            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;">Toggle Active</button></form>
-                            {% if current_category == 'departments' %}
-                            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_quorum"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;">Toggle Quorum</button></form>
+                    <tr draggable="true" data-item-id="{{ it.id }}" class="lookup-drag-row">
+                        <td style="white-space:nowrap;">
+                            <span class="drag-handle" title="Drag to reorder" style="cursor:grab;color:#64748b;font-size:14px;font-weight:bold;margin-right:4px;user-select:none;">⋮⋮</span>
+                            <span class="row-order-num">{{ it.display_order }}</span>
+                        </td>
+                        <td>
+                            <form method="post" style="display:flex;gap:4px;align-items:center;" id="edit-form-{{ it.id }}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="edit">
+                                <input type="hidden" name="item_id" value="{{ it.id }}">
+                                <input type="text" name="name" value="{{ it.name }}" style="padding:2px 5px;width:100%;min-width:150px;">
+                        </td>
+                        {% for k, v in it.extras.items %}
+                            {% if k == 'department_label' %}
+                            {% elif k == 'counts_for_quorum' %}
+                                <td><input type="checkbox" name="counts_for_quorum" {% if v %}checked{% endif %}></td>
+                            {% elif k == 'department' %}
+                                <td>
+                                    <select name="department" style="padding:2px;">
+                                        <option value="">—</option>
+                                        {% for d in all_departments %}<option value="{{ d.department_id }}" {% if v == d.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+                                    </select>
+                                </td>
+                            {% else %}
+                                <td><input type="text" name="{{ k }}" value="{{ v|default:'' }}" style="padding:2px 4px;width:100px;"></td>
                             {% endif %}
+                        {% endfor %}
+                        <td>{% if it.is_active %}<span class="badge-approved">Yes</span>{% else %}<span class="badge-locked">No</span>{% endif %}</td>
+                        <td style="white-space:nowrap;">
+                                <button type="submit" class="btn-access" style="font-size:10px;background:#003366;color:#fff;">💾 Save</button>
+                            </form>
+                            <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;">Toggle</button></form>
+                            {% if current_category == 'departments' %}
+                            <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="toggle_quorum"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;">Quorum</button></form>
+                            {% endif %}
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Permanently delete &quot;{{ it.name|escapejs }}&quot;?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="item_id" value="{{ it.id }}"><button type="submit" class="btn-access" style="font-size:10px;color:#b00000;border-color:#f5c6cb;">🗑️ Delete</button></form>
                         </td>
                     </tr>
                     {% endfor %}
@@ -48,4 +89,126 @@
         </div>
     </div>
 </div>
+<style>
+    .lookup-drag-row.dragging { opacity: 0.45; background: #dbeafe !important; }
+    .lookup-drag-row.drag-over-top td { border-top: 3px solid #003366 !important; }
+    .lookup-drag-row.drag-over-bottom td { border-bottom: 3px solid #003366 !important; }
+    .drag-handle:active { cursor: grabbing; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const tbody = document.getElementById('lookupTbody');
+    const statusEl = document.getElementById('reorderStatus');
+    if (!tbody) return;
+    let dragged = null;
+
+    function getCookie(name) {
+        for (const c of (document.cookie || '').split(';')) {
+            const t = c.trim();
+            if (t.startsWith(name + '=')) return decodeURIComponent(t.slice(name.length + 1));
+        }
+        return '';
+    }
+
+    function clearIndicators() {
+        tbody.querySelectorAll('tr').forEach(tr => tr.classList.remove('drag-over-top', 'drag-over-bottom'));
+    }
+
+    function persistOrder() {
+        const rows = Array.from(tbody.querySelectorAll('tr[data-item-id]'));
+        const orderedIds = rows.map((tr, i) => {
+            const num = tr.querySelector('.row-order-num');
+            if (num) num.textContent = i + 1;
+            return parseInt(tr.getAttribute('data-item-id'), 10);
+        });
+        if (statusEl) {
+            statusEl.style.display = 'inline';
+            statusEl.style.color = '#856404';
+            statusEl.textContent = 'Saving order...';
+        }
+        fetch("{% url 'lookup_reorder' current_category %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken') || '{{ csrf_token }}',
+            },
+            body: JSON.stringify({ ordered_ids: orderedIds }),
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (statusEl) {
+                if (data.ok) {
+                    statusEl.style.color = '#155724';
+                    statusEl.textContent = '✓ Order saved';
+                    setTimeout(() => { statusEl.style.display = 'none'; }, 2200);
+                } else {
+                    statusEl.style.color = '#b00000';
+                    statusEl.textContent = 'Failed to save order';
+                }
+            }
+        })
+        .catch(() => {
+            if (statusEl) {
+                statusEl.style.color = '#b00000';
+                statusEl.textContent = 'Network error saving order';
+            }
+        });
+    }
+
+    tbody.addEventListener('dragstart', e => {
+        const tr = e.target.closest('tr[data-item-id]');
+        if (!tr) return;
+        // Avoid hijacking text selection inside inputs unless dragging handle/row
+        if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) {
+            e.preventDefault();
+            return;
+        }
+        dragged = tr;
+        tr.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', tr.getAttribute('data-item-id'));
+    });
+
+    tbody.addEventListener('dragover', e => {
+        e.preventDefault();
+        const target = e.target.closest('tr[data-item-id]');
+        if (!target || !dragged || target === dragged) return;
+        clearIndicators();
+        const rect = target.getBoundingClientRect();
+        const after = (e.clientY - rect.top) > (rect.height / 2);
+        target.classList.add(after ? 'drag-over-bottom' : 'drag-over-top');
+    });
+
+    tbody.addEventListener('dragleave', e => {
+        const target = e.target.closest('tr[data-item-id]');
+        if (target && !target.contains(e.relatedTarget)) {
+            target.classList.remove('drag-over-top', 'drag-over-bottom');
+        }
+    });
+
+    tbody.addEventListener('drop', e => {
+        e.preventDefault();
+        const target = e.target.closest('tr[data-item-id]');
+        if (!target || !dragged || target === dragged) {
+            clearIndicators();
+            return;
+        }
+        const rect = target.getBoundingClientRect();
+        const after = (e.clientY - rect.top) > (rect.height / 2);
+        if (after) tbody.insertBefore(dragged, target.nextSibling);
+        else tbody.insertBefore(dragged, target);
+        clearIndicators();
+        persistOrder();
+    });
+
+    tbody.addEventListener('dragend', () => {
+        if (dragged) dragged.classList.remove('dragging');
+        dragged = null;
+        clearIndicators();
+    });
+})();
+</script>
 {% endblock %}

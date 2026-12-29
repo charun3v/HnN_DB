@@ -122,6 +122,21 @@ class MolecularMarker(models.Model):
         return self.marker_name
 
 
+class ProcedureType(models.Model):
+    """Configurable lookup for Procedures & Pathology-source procedures (Surgery, Endoscopy, DNE, Bronchoscopy, Colonoscopy, USG, etc.)."""
+    procedure_type_id = models.AutoField(primary_key=True)
+    name = models.CharField(max_length=150, unique=True)
+    display_order = models.IntegerField(default=1)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'sbtblProcedureType'
+        ordering = ['display_order', 'name']
+
+    def __str__(self):
+        return self.name
+
+
 # --- Future AI-ready provenance mixin (manual default; AI hook ready for later) ---
 
 class DataSourceMixin(models.Model):
@@ -131,6 +146,7 @@ class DataSourceMixin(models.Model):
     ]
     data_source = models.CharField(max_length=20, choices=DATA_SOURCE_CHOICES, default='manual')
     is_verified = models.BooleanField(default=True)
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True)
 
     class Meta:
         abstract = True
@@ -195,6 +211,10 @@ class PathologyInvestigation(DataSourceMixin, models.Model):
     biopsy_site = models.ForeignKey(PathBiopsySite, on_delete=models.SET_NULL, null=True, blank=True)
     path_type = models.ForeignKey(PathType, on_delete=models.SET_NULL, null=True, blank=True)
     fnac_site = models.ForeignKey(FNACSite, on_delete=models.SET_NULL, null=True, blank=True)
+    # Procedure tagging (clubbed with Procedure in Summary!)
+    procedure_type = models.ForeignKey(ProcedureType, on_delete=models.SET_NULL, null=True, blank=True, related_name='pathology_reports')
+    linked_procedure = models.ForeignKey('ProcedureInvestigation', on_delete=models.SET_NULL, null=True, blank=True, related_name='pathology_reports')
+    linked_surgery = models.ForeignKey('clinical.SurgeryRecord', on_delete=models.SET_NULL, null=True, blank=True, related_name='pathology_reports')
     histology = models.ForeignKey('clinical.Histology', on_delete=models.SET_NULL, null=True, blank=True)
     grade = models.ForeignKey('clinical.Grade', on_delete=models.SET_NULL, null=True, blank=True)
 
@@ -334,3 +354,32 @@ class EchocardiogramInvestigation(DataSourceMixin, models.Model):
     def __str__(self):
         ef = f"LVEF {self.ejection_fraction:g}%" if self.ejection_fraction is not None else "Echo"
         return f"2D Echo ({ef}, {self.echo_date}) - {self.patient.pt_name}"
+
+
+class ProcedureInvestigation(DataSourceMixin, models.Model):
+    """Diagnostic/staging procedures in Investigations (Endoscopy, Laryngoscopy, DNE, Bronchoscopy, Colonoscopy, USG, etc.)."""
+    procedure_id = models.BigAutoField(primary_key=True)
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='procedures')
+    phase_tag = models.ForeignKey(PhaseTag, on_delete=models.SET_NULL, null=True, blank=True)
+    encounter = models.ForeignKey(Encounter, on_delete=models.SET_NULL, null=True, blank=True, related_name='procedures')
+    procedure_date = models.DateField(verbose_name="Procedure Date")
+    procedure_type = models.ForeignKey(ProcedureType, on_delete=models.SET_NULL, null=True, blank=True)
+    procedure_detail = models.CharField(max_length=200, blank=True, null=True, help_text="Optional subtype or site")
+    performed_by = models.CharField(max_length=150, blank=True, null=True)
+    findings = models.TextField(blank=True, null=True)
+    impression = models.TextField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+
+    entered_by = models.CharField(max_length=100, blank=True, null=True)
+    entered_on = models.DateTimeField(default=timezone.now)
+    last_modified_by = models.CharField(max_length=100, blank=True, null=True)
+    last_modified_on = models.DateTimeField(auto_now=True)
+    soft_deleted = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'tblProcedureInvestigation'
+        ordering = ['-procedure_date', '-procedure_id']
+
+    def __str__(self):
+        pt = self.procedure_type.name if self.procedure_type else "Procedure"
+        return f"{pt} ({self.procedure_date}) - {self.patient.pt_name}"

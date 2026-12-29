@@ -2,15 +2,21 @@
 {% block title %}Pathology Report - {{ patient.mr_no }}{% endblock %}
 {% block content %}
 {% include 'includes/patient_form_header.html' %}
-<div class="section-box" style="max-width:900px;margin:0 auto;">
-    <div class="section-head"><span>Pathology / Cytology Report</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a></div>
+<div class="section-box" style="max-width:920px;margin:0 auto;">
+    <div class="section-head"><span>Pathology / Cytology Report (Tag with Procedure / Surgery)</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a></div>
     <form method="post" class="section-body">
         {% csrf_token %}
         <div class="form-grid-4" style="margin-bottom:8px;">
-            <div class="field"><label>Report Date *</label><input type="date" name="path_date" value="{{ obj.path_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Report Date * (Mandatory)</label><input type="date" name="path_date" value="{{ obj.path_date|date:'Y-m-d'|default:'' }}" required></div>
             <div class="field"><label>Phase</label><select name="phase_tag"><option value="">—</option>{% for p in phase_tags %}<option value="{{ p.phase_id }}" {% if obj.phase_tag_id == p.phase_id or not obj and default_phase and default_phase.phase_id == p.phase_id %}selected{% endif %}>{{ p.phase_name }}</option>{% endfor %}</select></div>
             <div class="field"><label>Specimen</label><select name="specimen"><option value="">—</option>{% for s in specimens %}<option value="{{ s.specimen_id }}" {% if obj.specimen_id == s.specimen_id %}selected{% endif %}>{{ s.specimen_name }}</option>{% endfor %}</select></div>
             <div class="field"><label>Test Type</label><select name="path_type"><option value="">—</option>{% for t in path_types %}<option value="{{ t.path_type_id }}" {% if obj.path_type_id == t.path_type_id %}selected{% endif %}>{{ t.path_type_name }}</option>{% endfor %}</select></div>
+        </div>
+        <!-- Procedure Tagging Section (clubbed in Summary!) -->
+        <div class="form-grid-3" style="margin-bottom:8px;padding:8px;background:#eef6ff;border:1px solid #b8d4f0;">
+            <div class="field"><label>Tag with Procedure Type (Lookup)</label><select name="procedure_type"><option value="">— Select —</option>{% for pt in procedure_types %}<option value="{{ pt.procedure_type_id }}" {% if obj.procedure_type_id == pt.procedure_type_id %}selected{% endif %}>{{ pt.name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Link to Specific Diagnostic Procedure</label><select name="linked_procedure"><option value="">— None —</option>{% for pr in procedures %}<option value="{{ pr.procedure_id }}" {% if obj.linked_procedure_id == pr.procedure_id or not obj and prefill_procedure_id == pr.procedure_id|stringformat:'s' %}selected{% endif %}>{{ pr.procedure_date }} — {{ pr.procedure_type }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Link to Specific Surgery</label><select name="linked_surgery"><option value="">— None —</option>{% for sg in surgeries %}<option value="{{ sg.surgery_id }}" {% if obj.linked_surgery_id == sg.surgery_id or not obj and prefill_surgery_id == sg.surgery_id|stringformat:'s' %}selected{% endif %}>{{ sg.surgery_date|default:'—' }} — {{ sg.procedure_name }}</option>{% endfor %}</select></div>
         </div>
         <div class="form-grid-4" style="margin-bottom:8px;">
             <div class="field"><label>Biopsy Site</label><select name="biopsy_site"><option value="">—</option>{% for b in biopsy_sites %}<option value="{{ b.biopsy_site_id }}" {% if obj.biopsy_site_id == b.biopsy_site_id %}selected{% endif %}>{{ b.biopsy_site_name }}</option>{% endfor %}</select></div>

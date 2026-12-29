@@ -6,8 +6,8 @@
     <form method="post" class="section-body">
         {% csrf_token %}
         <div class="form-grid-3" style="margin-bottom:10px;">
-            <div class="field"><label>Weekly Meeting Day</label><select name="meeting_weekday">{% for k,v in weekdays %}<option value="{{ k }}" {% if schedule.meeting_weekday == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
-            <div class="field"><label>Lock Deadline Time</label><input type="time" name="lock_time" value="{{ schedule.lock_time|time:'H:i' }}"></div>
+            <div class="field"><label>Suggested Weekly Day (MDT can be booked on any day)</label><select name="meeting_weekday">{% for k,v in weekdays %}<option value="{{ k }}" {% if schedule.meeting_weekday == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Same-Day MDT Cut-Off Time (default 12:00 PM)</label><input type="time" name="lock_time" value="{{ schedule.lock_time|time:'H:i' }}"></div>
             <div class="field"><label>Min Specialties for Quorum</label><input type="number" min="1" max="10" name="quorum_min_specialties" value="{{ schedule.quorum_min_specialties }}"></div>
         </div>
         <div class="field" style="margin-bottom:10px;"><label>Notes</label><input type="text" name="notes" value="{{ schedule.notes|default:'' }}"></div>

@@ -4,26 +4,30 @@
         <strong style="font-size: 14px;">{{ patient.pt_name }}</strong>
         <span style="background: #fff; color: #003366; padding: 1px 6px; font-weight: bold; font-size: 11px; border-radius: 2px; margin-left: 6px;">{{ patient.mr_no }}</span>
         <span style="font-size: 11px; margin-left: 8px; opacity: 0.92;">{{ patient.sex }} | {{ patient.age|default:'—' }} yrs | {{ patient.diagnosis_display }}</span>
+        <div style="font-size: 10px; opacity: 0.85; margin-top: 2px;">Consultants: {{ patient.all_consultants_display }}{% if patient.active_episode %} &nbsp;|&nbsp; Episode: <strong>{{ patient.active_episode.display_title }}</strong>{% endif %}</div>
     </div>
     <div style="display: flex; gap: 6px; align-items: center;">
-        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size: 11px; padding: 3px 10px;">
+        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size: 11px; padding: 3px 10px;" title="MDT is optional; if an MDT is open it must be closed first by Consultant/Admin">
             🏛️ {% if patient.open_mdt %}Open MDT ({{ patient.open_mdt.mdt_id }}){% else %}MDT{% endif %}
         </a>
         <a href="{% url 'mdt_patient_history' patient.mr_no %}" class="btn-access" style="font-size: 11px; padding: 3px 8px;">MDT History</a>
         <a href="{% url 'patient_summary' patient.mr_no %}" class="btn-access" style="font-size: 11px; padding: 3px 8px;">📄 Summary</a>
     </div>
 </div>
+<!-- Revised 8-item primary patient navigation (no forced sequential treatment strip!) -->
 <div class="pathway-strip">
-    <a href="{% url 'patient_edit' patient.mr_no %}" class="pathway-link">1. Demographics</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'history_detail' patient.mr_no %}" class="pathway-link">History</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'encounter_list' patient.mr_no %}" class="pathway-link">2. Clinical Findings</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'investigations_hub' patient.mr_no %}" class="pathway-link">Investigations</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'diagnosis_list' patient.mr_no %}" class="pathway-link">Diagnosis</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'systemic_hub' patient.mr_no %}" class="pathway-link">3. NAST</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'surgery_list' patient.mr_no %}" class="pathway-link">4. Surgery</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="pathway-link">5. RT (EBRT / Brachy / Weekly)</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'systemic_hub' patient.mr_no %}" class="pathway-link">6. Adj SAST</a><span class="pathway-arrow">→</span>
-    <a href="{% url 'followup_list' patient.mr_no %}" class="pathway-link">7. Follow-Up</a><span class="pathway-arrow">|</span>
-    <a href="{% url 'document_list' patient.mr_no %}" class="pathway-link">📁 Docs/Photos</a>
+    <a href="{% url 'patient_edit' patient.mr_no %}" class="pathway-link">1. Demographics</a>
+    <a href="{% url 'history_detail' patient.mr_no %}" class="pathway-link">2. History</a>
+    <a href="{% url 'encounter_list' patient.mr_no %}" class="pathway-link">3. Clinical Examination</a>
+    <a href="{% url 'investigations_hub' patient.mr_no %}" class="pathway-link">4. Investigations</a>
+    <a href="{% url 'diagnosis_list' patient.mr_no %}" class="pathway-link">5. Diagnosis</a>
+    <a href="{% url 'treatment_journey' patient.mr_no %}" class="pathway-link" style="background: #003366; color: #fff; border-color: #002244;">6. Treatment Journey</a>
+    <a href="{% url 'followup_list' patient.mr_no %}" class="pathway-link">7. Follow-up</a>
+    <a href="{% url 'document_list' patient.mr_no %}" class="pathway-link">8. Documents / Photos</a>
+    <span style="margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap;">
+        <a href="{% url 'systemic_hub' patient.mr_no %}" class="pathway-link" style="font-size: 10px; opacity: 0.9;">Systemic</a>
+        <a href="{% url 'surgery_list' patient.mr_no %}" class="pathway-link" style="font-size: 10px; opacity: 0.9;">Surgery</a>
+        <a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="pathway-link" style="font-size: 10px; opacity: 0.9;">RT / Brachy</a>
+    </span>
 </div>
 {% endif %}

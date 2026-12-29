@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Add Staging Snapshot - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:720px;margin:0 auto;">
+    <div class="section-head"><span>+ Add Staging Assessment (Original Baseline Staging Preserved)</span></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>Date</label><input type="date" name="assessment_date" value="{{ today|date:'Y-m-d' }}"></div>
+            <div class="field"><label>Phase</label><select name="phase_tag">{% for pt in phase_tags %}<option value="{{ pt.phase_id }}">{{ pt.phase_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Prefix</label><select name="staging_prefix"><option value="c">c (clinical)</option><option value="y">y (post-NAST)</option><option value="p">p (pathological)</option><option value="r">r (recurrent)</option></select></div>
+            <div class="field"><label>Episode</label><select name="disease_episode">{% for ep in episodes %}<option value="{{ ep.episode_id }}">{{ ep.display_title }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>T</label><input type="text" name="t_status" placeholder="e.g. ypT2"></div>
+            <div class="field"><label>N</label><input type="text" name="n_status" placeholder="e.g. ypN1"></div>
+            <div class="field"><label>M</label><input type="text" name="m_status" placeholder="e.g. M0"></div>
+            <div class="field"><label>Stage</label><input type="text" name="stage_text" placeholder="e.g. III"></div>
+        </div>
+        <div class="field" style="margin-bottom:12px;"><label>Notes</label><textarea name="notes" rows="2"></textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Save Staging Snapshot</button>
+    </form>
+</div>
+{% endblock %}

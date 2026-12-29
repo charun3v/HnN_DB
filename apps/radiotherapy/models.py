@@ -96,6 +96,7 @@ class InterruptionReason(models.Model):
 class EBRTCourse(models.Model):
     ebrt_course_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='ebrt_courses')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='ebrt_courses')
     course_number = models.PositiveSmallIntegerField(default=1)
     intent = models.ForeignKey(EBRTIntent, on_delete=models.SET_NULL, null=True, blank=True)
     technique = models.ForeignKey(EBRTTechnique, on_delete=models.SET_NULL, null=True, blank=True)
@@ -180,6 +181,7 @@ class BrachyCourse(models.Model):
 
     brachy_course_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='brachy_courses')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='brachy_courses')
     course_number = models.PositiveSmallIntegerField(default=1)
     linked_ebrt = models.ForeignKey(EBRTCourse, on_delete=models.SET_NULL, null=True, blank=True, related_name='linked_brachy_courses')
     timing_relative_to_ebrt = models.CharField(max_length=20, choices=TIMING_CHOICES, default='AFTER_EBRT')
@@ -199,6 +201,8 @@ class BrachyCourse(models.Model):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=25, choices=TREATMENT_STATUS_CHOICES, default='PLANNED')
+    compliance_reason = models.ForeignKey(ComplianceReason, on_delete=models.SET_NULL, null=True, blank=True)
+    compliance_notes = models.TextField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
 
     entered_by = models.CharField(max_length=100, blank=True, null=True)
@@ -238,6 +242,7 @@ class WeeklyRTFollowUp(models.Model):
     """Weekly review during EBRT / Brachytherapy with CTCAE/RTOG toxicities, weight, feeding tube & photos."""
     weekly_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='weekly_rt_reviews')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='weekly_rt_reviews')
     ebrt_course = models.ForeignKey(EBRTCourse, on_delete=models.SET_NULL, null=True, blank=True, related_name='weekly_reviews')
     brachy_course = models.ForeignKey(BrachyCourse, on_delete=models.SET_NULL, null=True, blank=True, related_name='weekly_reviews')
 

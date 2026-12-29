@@ -65,6 +65,18 @@ class Command(BaseCommand):
                  cap_enter_dosimetry=False, cap_enter_followup=False, cap_approve=False, cap_unlock_approved=False,
                  cap_delete_records=False, cap_manage_users=False, cap_manage_roles=False, cap_view_reports=True,
                  cap_export_data=False, cap_mdt_participate=False, cap_mdt_approve=False, cap_mdt_mark_not_done=False),
+            dict(role_id=7, role_name='Nursing', role_description='Oncology nursing staff (clinical notes, weekly RT FU & follow-up)', display_order=7,
+                 cap_login=True, cap_view_patients=True, cap_register_patient=False, cap_edit_demographics=False,
+                 cap_enter_clinical=True, cap_enter_investigations=False, cap_enter_treatment=False,
+                 cap_enter_dosimetry=False, cap_enter_followup=True, cap_approve=False, cap_unlock_approved=False,
+                 cap_delete_records=False, cap_manage_users=False, cap_manage_roles=False, cap_view_reports=True,
+                 cap_export_data=False, cap_mdt_participate=True, cap_mdt_approve=False, cap_mdt_mark_not_done=False),
+            dict(role_id=8, role_name='Speech and Swallow Specialist', role_description='Speech, voice & swallowing therapy specialist', display_order=8,
+                 cap_login=True, cap_view_patients=True, cap_register_patient=False, cap_edit_demographics=False,
+                 cap_enter_clinical=True, cap_enter_investigations=False, cap_enter_treatment=False,
+                 cap_enter_dosimetry=False, cap_enter_followup=True, cap_approve=False, cap_unlock_approved=False,
+                 cap_delete_records=False, cap_manage_users=False, cap_manage_roles=False, cap_view_reports=True,
+                 cap_export_data=False, cap_mdt_participate=True, cap_mdt_approve=False, cap_mdt_mark_not_done=False),
         ]
         for r in roles_data:
             Role.objects.update_or_create(role_id=r['role_id'], defaults=r)
@@ -122,13 +134,17 @@ class Command(BaseCommand):
         for idx, dname in enumerate(ka_districts, 1):
             District.objects.update_or_create(district_id=idx, defaults={'district_name': dname, 'state': ka})
 
-        # 5. Default Consultants
+        # 5. Default Consultants across multiple departments
         hnn_dept = Department.objects.filter(name='Head and Neck Oncology').first()
         rad_dept = Department.objects.filter(name='Radiation Oncology').first()
+        med_dept = Department.objects.filter(name='Medical Oncology').first()
+        surg_dept = Department.objects.filter(name='Surgical Oncology').first()
         for cid, cname, dept in [
             (1, 'Dr. Unit 1 - H&N Oncology', hnn_dept),
             (2, 'Dr. Unit 2 - H&N Oncology', hnn_dept),
             (3, 'Dr. Unit 1 - Radiation Oncology', rad_dept),
+            (4, 'Dr. Unit 1 - Medical Oncology', med_dept),
+            (5, 'Dr. Unit 1 - Surgical Oncology', surg_dept),
         ]:
             Consultant.objects.update_or_create(
                 consultant_id=cid,

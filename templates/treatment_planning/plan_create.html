@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Create Treatment Plan - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:860px;margin:0 auto;">
+    <div class="section-head"><span>➕ Create Treatment Plan (Select a Template or Custom Pathway)</span><a href="{% url 'treatment_journey' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Journey</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-3" style="margin-bottom:10px;">
+            <div class="field"><label>Diagnosis</label><select name="diagnosis">{% for d in diagnoses %}<option value="{{ d.diagnosis_id }}">{{ d.primary_site|default:'Diagnosis' }} ({{ d.stage_text|default:'—' }})</option>{% endfor %}</select></div>
+            <div class="field"><label>Disease Episode</label><select name="disease_episode">{% for ep in episodes %}<option value="{{ ep.episode_id }}">{{ ep.display_title }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Treatment Intent</label><select name="intent">{% for i in intents %}<option value="{{ i.intent_id }}">{{ i.name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+            <label>Proposed Treatment Pathway Template (editable after creation)</label>
+            <select name="template" id="tmplSelect" onchange="showPreview(this)" style="padding:6px;font-weight:600;">
+                {% for t in templates %}
+                    <option value="{{ t.template_id }}" data-summary="{{ t.summary_text }}">{{ t.name }}</option>
+                {% endfor %}
+            </select>
+            <div id="tmplPreview" style="margin-top:4px;font-size:11px;color:#003366;background:#eef6ff;padding:5px 8px;border:1px solid #b8d4f0;"></div>
+        </div>
+        <div class="form-grid-4" style="margin-bottom:10px;">
+            <div class="field"><label>Decision Date</label><input type="date" name="decision_date" value="{{ today|date:'Y-m-d' }}"></div>
+            <div class="field"><label>Decision Source</label><select name="decision_source">{% for s in decision_sources %}<option value="{{ s.source_id }}" {% if prefill_mdt and s.code == 'MDT' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Linked MDT (optional)</label><select name="linked_mdt"><option value="">— None —</option>{% for m in mdts %}<option value="{{ m.mdt_id_pk }}" {% if prefill_mdt and prefill_mdt.mdt_id_pk == m.mdt_id_pk %}selected{% endif %}>{{ m.mdt_id }} ({{ m.status }})</option>{% endfor %}</select></div>
+            <div class="field"><label>Responsible Consultant</label><select name="responsible_consultant"><option value="">—</option>{% for c in consultants %}<option value="{{ c.consultant_id }}" {% if patient.primary_consultant_id == c.consultant_id %}selected{% endif %}>{{ c.consultant_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field" style="margin-bottom:12px;"><label>Comments</label><textarea name="comments" rows="2">{{ prefill_mdt.consensus|default:'' }}</textarea></div>
+        <div style="display:flex;gap:8px;">
+            <button type="submit" name="action" value="draft" class="btn-access" style="background:#334155;color:#fff;font-weight:bold;">Save as Draft</button>
+            {% if can_approve %}<button type="submit" name="action" value="activate" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">✓ Approve &amp; Activate Plan</button>{% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function showPreview(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    document.getElementById('tmplPreview').textContent = opt ? 'Preview: ' + (opt.dataset.summary || opt.text) : '';
+}
+document.addEventListener('DOMContentLoaded', () => showPreview(document.getElementById('tmplSelect')));
+</script>
+{% endblock %}

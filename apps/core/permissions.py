@@ -30,7 +30,7 @@ def is_admin_user(user) -> bool:
 
 
 def is_admin_or_subadmin(user) -> bool:
-    """True for Admin, SubAdmin, or roles granted cap_mdt_mark_not_done / cap_manage_users."""
+    """True strictly for Admin, SubAdmin, or roles granted cap_manage_users."""
     if is_admin_user(user):
         return True
     profile = getattr(user, 'profile', None)
@@ -38,7 +38,7 @@ def is_admin_or_subadmin(user) -> bool:
         r_name = (profile.role.role_name or '').strip().lower()
         if r_name in ('admin', 'subadmin', 'sub-admin', 'sub admin'):
             return True
-        if profile.role.cap_mdt_mark_not_done or profile.role.cap_manage_users:
+        if profile.role.cap_manage_users:
             return True
     return False
 
@@ -95,4 +95,41 @@ def can_mdt_approve(user) -> bool:
 
 
 def can_mdt_mark_not_done(user) -> bool:
-    return is_admin_or_subadmin(user)
+    """Consultants (cap_mdt_approve / cap_mdt_mark_not_done), Admin & SubAdmin can close an MDT as Not Done."""
+    return is_admin_or_subadmin(user) or has_capability(user, 'cap_mdt_mark_not_done') or has_capability(user, 'cap_mdt_approve')
+
+
+def can_raise_mdt(user) -> bool:
+    return has_capability(user, 'cap_raise_mdt') or can_enter_clinical(user)
+
+
+def can_cancel_reschedule_mdt(user) -> bool:
+    return is_admin_or_subadmin(user) or has_capability(user, 'cap_cancel_reschedule_mdt') or has_capability(user, 'cap_mdt_approve')
+
+
+def can_view_treatment_plans(user) -> bool:
+    return has_capability(user, 'cap_view_treatment_plans')
+
+
+def can_create_treatment_plans(user) -> bool:
+    return has_capability(user, 'cap_create_treatment_plans') or has_capability(user, 'cap_enter_treatment')
+
+
+def can_edit_draft_plans(user) -> bool:
+    return has_capability(user, 'cap_edit_draft_plans') or can_create_treatment_plans(user)
+
+
+def can_approve_treatment_plans(user) -> bool:
+    return is_admin_or_subadmin(user) or has_capability(user, 'cap_approve_treatment_plans')
+
+
+def can_revise_treatment_plans(user) -> bool:
+    return is_admin_or_subadmin(user) or has_capability(user, 'cap_revise_treatment_plans') or has_capability(user, 'cap_approve_treatment_plans')
+
+
+def can_manage_templates(user) -> bool:
+    return is_admin_or_subadmin(user) or has_capability(user, 'cap_manage_templates')
+
+
+def can_export_research(user) -> bool:
+    return is_admin_or_subadmin(user) or has_capability(user, 'cap_export_research')

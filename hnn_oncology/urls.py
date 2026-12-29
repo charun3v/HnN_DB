@@ -10,6 +10,7 @@ urlpatterns = [
     path('patients/', include('patients.urls')),
     path('clinical/', include('clinical.urls')),
     path('investigations/', include('investigations.urls')),
+    path('journey/', include('treatment_planning.urls')),
     path('mdt/', include('mdt.urls')),
     path('radiotherapy/', include('radiotherapy.urls')),
     path('systemic/', include('systemic.urls')),

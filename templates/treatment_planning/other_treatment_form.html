@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Nuclear Medicine / Other Treatment - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:800px;margin:0 auto;">
+    <div class="section-head"><span>☢️ {% if obj %}Edit {{ obj.modality|default:'Other' }} Treatment{% else %}Add Nuclear Medicine / Other Treatment{% endif %}</span><a href="{% url 'treatment_journey' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Journey</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-3" style="margin-bottom:8px;">
+            <div class="field"><label>Modality (Reference Lookup)</label><select name="modality">{% for m in modalities %}<option value="{{ m.modality_id }}" {% if obj.modality_id == m.modality_id or not obj and default_mod_id == m.modality_id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Treatment Date *</label><input type="date" name="treatment_date" value="{{ obj.treatment_date|date:'Y-m-d'|default:today|date:'Y-m-d' }}" required></div>
+            <div class="field"><label>Status</label><select name="status">{% for s in statuses %}<option value="{{ s.status_code }}" {% if obj.status == s.status_code or not obj and s.status_code == 'COMPLETED' %}selected{% endif %}>{{ s.status_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:8px;">
+            <div class="field"><label>Procedure / Agent Name *</label><input type="text" name="title" value="{{ obj.title|default:'' }}" required placeholder="e.g. Radioiodine (I-131) Ablation"></div>
+            <div class="field"><label>Dose / Activity (optional)</label><input type="text" name="dose_details" value="{{ obj.dose_details|default:'' }}" placeholder="e.g. 100 mCi"></div>
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>Notes</label><textarea name="notes" rows="3">{{ obj.notes|default:'' }}</textarea></div>
+        <div class="field" style="margin-bottom:8px;"><label>Special Notes (shown in Patient Summary)</label><textarea name="special_notes" rows="2">{{ obj.special_notes|default:'' }}</textarea></div>
+        <div class="form-grid-2" style="margin-bottom:12px;">
+            <div class="field"><label>Complications?</label><select name="complications_present" id="otCompSel" onchange="document.getElementById('otCompBox').style.display=(this.value==='True')?'block':'none'"><option value="">—</option><option value="False" {% if obj.complications_present == False %}selected{% endif %}>No</option><option value="True" {% if obj.complications_present == True %}selected{% endif %}>Yes</option></select></div>
+            <div class="field" id="otCompBox" style="display:{% if obj.complications_present == True %}block{% else %}none{% endif %};"><label>Complication Details</label><input type="text" name="complications_notes" value="{{ obj.complications_notes|default:'' }}"></div>
+        </div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save Treatment</button>
+    </form>
+</div>
+{% endblock %}

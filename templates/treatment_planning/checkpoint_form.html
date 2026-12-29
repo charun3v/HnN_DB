@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Resolve Checkpoint - {{ phase.phase_name }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:720px;margin:0 auto;">
+    <div class="section-head"><span>Decision Checkpoint: {{ phase.phase_name }}</span></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>Assessment Date</label><input type="date" name="checkpoint_date" value="{{ today|date:'Y-m-d' }}"></div>
+            <div class="field"><label>Response (if applicable)</label><input type="text" name="checkpoint_response" placeholder="e.g. PR / CR / SD / PD / High-risk pathology"></div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>Linked Clinical Encounter</label><select name="linked_encounter"><option value="">—</option>{% for e in encounters %}<option value="{{ e.clinical_id }}">{{ e.encounter_type }} ({{ e.encounter_date }})</option>{% endfor %}</select></div>
+            <div class="field"><label>Linked MDT (optional)</label><select name="linked_mdt"><option value="">—</option>{% for m in mdts %}<option value="{{ m.mdt_id_pk }}">{{ m.mdt_id }} ({{ m.status }})</option>{% endfor %}</select></div>
+        </div>
+        <div class="field" style="margin-bottom:10px;"><label>Decision / Outcome Summary</label><textarea name="checkpoint_outcome" rows="3"></textarea></div>
+        <div class="field" style="margin-bottom:12px;"><label>Add Next Treatment Phase Automatically (optional)</label><select name="next_component_type"><option value="">— Do not add yet —</option>{% for ct in component_types %}<option value="{{ ct.component_type_id }}">{{ ct.name }}</option>{% endfor %}</select></div>
+        <button type="submit" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">✓ Save Checkpoint Decision</button>
+    </form>
+</div>
+{% endblock %}

@@ -91,6 +91,7 @@ class ResponseStatus(models.Model):
 class NASTCourse(models.Model):
     nast_course_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='nast_courses')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='nast_courses')
     course_number = models.PositiveSmallIntegerField(default=1)
     regimen = models.ForeignKey(ChemoRegimen, on_delete=models.SET_NULL, null=True, blank=True)
     regimen_other = models.CharField(max_length=150, blank=True, null=True)
@@ -155,6 +156,7 @@ class NASTDrug(models.Model):
 class ConcurrentChemoCourse(models.Model):
     conc_course_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='concurrent_chemo_courses')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='concurrent_courses')
     ebrt_course = models.ForeignKey(EBRTCourse, on_delete=models.SET_NULL, null=True, blank=True, related_name='concurrent_courses')
     regimen = models.ForeignKey(ChemoRegimen, on_delete=models.SET_NULL, null=True, blank=True)
     regimen_other = models.CharField(max_length=150, blank=True, null=True)
@@ -217,6 +219,7 @@ class ConcurrentChemoDrug(models.Model):
 class AdjuvantSASTCourse(models.Model):
     adj_course_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='adjuvant_sast_courses')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='adjuvant_courses')
     course_number = models.PositiveSmallIntegerField(default=1)
     regimen = models.ForeignKey(ChemoRegimen, on_delete=models.SET_NULL, null=True, blank=True)
     regimen_other = models.CharField(max_length=150, blank=True, null=True)

@@ -31,8 +31,20 @@
             </div>
         </div>
         <div class="form-grid-2" style="margin-bottom:12px;">
-            <div class="field"><label>Primary Consultant</label><select name="primary_consultant"><option value="">-- Unassigned --</option>{% for c in consultants %}<option value="{{ c.consultant_id }}" {% if patient.primary_consultant_id == c.consultant_id %}selected{% endif %}>{{ c.consultant_name }}</option>{% endfor %}</select></div>
-            <div class="field"><label>Notes</label><input type="text" name="notes" value="{{ patient.notes|default:'' }}"></div>
+            <div class="field">
+                <label>Primary Consultant</label>
+                <select name="primary_consultant"><option value="">-- Unassigned --</option>{% for c in consultants %}<option value="{{ c.consultant_id }}" {% if patient.primary_consultant_id == c.consultant_id %}selected{% endif %}>{{ c.consultant_name }}{% if c.department %} ({{ c.department.short_code|default:c.department.name }}){% endif %}</option>{% endfor %}</select>
+                <label style="margin-top:8px;">Assigned Consultants (Multiple — Across Departments)</label>
+                <div style="max-height:140px;overflow-y:auto;border:1px solid #8a9ab0;padding:6px;background:#fafafa;">
+                    {% for c in consultants %}
+                    <label style="display:block;font-weight:normal;font-size:11px;margin-bottom:2px;">
+                        <input type="checkbox" name="consultants" value="{{ c.consultant_id }}" {% if c.consultant_id in selected_consultant_ids %}checked{% endif %}>
+                        <strong>{{ c.consultant_name }}</strong>{% if c.department %} — <span style="color:#003366;">{{ c.department.name }}</span>{% endif %}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="field"><label>Notes</label><textarea name="notes" rows="5">{{ patient.notes|default:'' }}</textarea></div>
         </div>
         <div style="display:flex;gap:8px;">
             <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Demographics</button>

@@ -1,47 +1,60 @@
 {% extends 'base.html' %}
-{% block title %}MDT Worklist{% endblock %}
+{% block title %}MDT Dashboard{% endblock %}
 {% block content %}
 <div class="section-box">
     <div class="section-head">
-        <span>🏛️ Head &amp; Neck MDT Worklist (Open: {{ open_count }})</span>
-        <div style="display:flex;gap:6px;align-items:center;">
-            <span style="font-size:11px;color:#333;">Default: {{ schedule.get_meeting_weekday_display }} | Lock {{ schedule.lock_time|time:'h:i A' }} | Quorum ≥{{ schedule.quorum_min_specialties }}</span>
-            {% if IS_ADMIN_OR_SUBADMIN %}<a href="{% url 'mdt_schedule_settings' %}" class="btn-access" style="font-size:11px;">⚙️ Schedule Settings</a>{% endif %}
+        <span>🏛️ Head &amp; Neck MDT Dashboard</span>
+        <div style="display:flex;gap:6px;align-items:center;font-size:11px;">
+            <span>Same-day Cut-off: <strong>{{ schedule.lock_time|time:'h:i A' }}</strong> | Quorum ≥{{ schedule.quorum_min_specialties }}</span>
+            {% if IS_ADMIN_OR_SUBADMIN %}<a href="{% url 'mdt_schedule_settings' %}" class="btn-access" style="font-size:11px;">⚙️ Cut-off &amp; Schedule</a>{% endif %}
         </div>
     </div>
     <div class="section-body">
-        <form method="get" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <!-- Quick Buckets -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <a href="{% url 'mdt_by_date' %}" class="btn-access {% if not bucket %}btn-primary-action{% endif %}" style="font-size:11px;">All ({{ open_count }} open)</a>
+            <a href="?bucket=today" class="btn-access" style="font-size:11px;background:#dbeafe;color:#1e40af;font-weight:bold;">Today ({{ today_count }})</a>
+            <a href="?bucket=upcoming" class="btn-access" style="font-size:11px;">Upcoming</a>
+            <a href="?bucket=overdue" class="btn-access" style="font-size:11px;background:#fee2e2;color:#991b1b;font-weight:bold;">Overdue ({{ overdue_count }})</a>
+            <a href="?bucket=urgent" class="btn-access" style="font-size:11px;background:#ffedd5;color:#9a3412;font-weight:bold;">Urgent ({{ urgent_count }})</a>
+            <a href="?bucket=awaiting_approval" class="btn-access" style="font-size:11px;background:#fff3cd;color:#856404;font-weight:bold;">Awaiting Approval ({{ awaiting_count }})</a>
+        </div>
+        <!-- Filters -->
+        <form method="get" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+            <input type="text" name="q" value="{{ q }}" placeholder="MDT ID / MR / Name..." style="padding:3px 6px;width:160px;">
             <input type="date" name="date" value="{{ date_filter }}" style="padding:3px 6px;">
-            <select name="status" style="padding:3px 6px;">
-                <option value="">All Statuses</option>
-                <option value="Draft" {% if status_filter == 'Draft' %}selected{% endif %}>Draft (Open)</option>
-                <option value="Scheduled" {% if status_filter == 'Scheduled' %}selected{% endif %}>Scheduled (Open)</option>
-                <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
-                <option value="Not Done" {% if status_filter == 'Not Done' %}selected{% endif %}>Not Done</option>
-            </select>
+            <select name="priority" style="padding:3px 6px;"><option value="">All Priorities</option>{% for pr in priorities %}<option value="{{ pr.priority_id }}" {% if priority_filter == pr.priority_id|stringformat:'s' %}selected{% endif %}>{{ pr.name }}</option>{% endfor %}</select>
+            <select name="status" style="padding:3px 6px;"><option value="">All Statuses</option>{% for st in statuses %}<option value="{{ st.name }}" {% if status_filter == st.name %}selected{% endif %}>{{ st.name }}</option>{% endfor %}</select>
+            <select name="purpose" style="padding:3px 6px;"><option value="">All Purposes</option>{% for pu in purposes %}<option value="{{ pu.purpose_id }}" {% if purpose_filter == pu.purpose_id|stringformat:'s' %}selected{% endif %}>{{ pu.name }}</option>{% endfor %}</select>
+            <select name="dept" style="padding:3px 6px;"><option value="">All Departments</option>{% for d in departments %}<option value="{{ d.name }}" {% if dept_filter == d.name %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
             <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Filter</button>
             <a href="{% url 'mdt_by_date' %}" class="btn-access">Clear</a>
         </form>
+        <div style="overflow-x:auto;">
         <table class="data-table">
-            <thead><tr><th>MDT ID</th><th>Planned Date</th><th>Patient</th><th>Purpose / Phase</th><th>Status</th><th>Consensus / Reason</th><th>Actions</th></tr></thead>
+            <thead><tr><th>MDT ID</th><th>MDT Date</th><th>MR / Patient</th><th>Diagnosis / Episode</th><th>Purpose</th><th>Priority</th><th>Raised By / Dept / Time</th><th>Status</th><th>Consensus / Reason</th><th>Actions</th></tr></thead>
             <tbody>
                 {% for c in cases %}
                 <tr>
                     <td><strong>{{ c.mdt_id }}</strong></td>
-                    <td>{{ c.date_mdt_planned|default:'—' }}</td>
-                    <td><span class="mr-badge">{{ c.patient.mr_no }}</span> <a href="{% url 'patient_dashboard' c.patient.mr_no %}">{{ c.patient.pt_name }}</a></td>
-                    <td>{{ c.purpose|default:'—' }}<br><span style="font-size:10px;color:#555;">{{ c.phase_tag|default:'' }}</span></td>
-                    <td><span class="{% if c.status == 'Approved' %}badge-approved{% elif c.status == 'Not Done' %}badge-not-done{% elif c.status == 'Scheduled' %}badge-scheduled{% else %}badge-draft{% endif %}">{{ c.status }}</span></td>
-                    <td>{% if c.status == 'Not Done' %}<em>Not Done:</em> {{ c.not_done_reason }}{% else %}{{ c.consensus|default:'—'|truncatechars:100 }}{% endif %}</td>
+                    <td>{{ c.date_mdt_planned|default:'—' }}{% if c.is_overdue %}<br><span class="badge-locked" style="font-size:9px;">Overdue</span>{% endif %}</td>
+                    <td><span class="mr-badge">{{ c.patient.mr_no }}</span><br><a href="{% url 'treatment_journey' c.patient.mr_no %}">{{ c.patient.pt_name }}</a></td>
+                    <td style="font-size:11px;">{{ c.patient.diagnosis_display }}<br><span style="color:#555;">{{ c.disease_episode.display_title|default:'' }}</span></td>
+                    <td style="font-size:11px;">{{ c.purpose|default:'—' }}</td>
+                    <td><span class="{% if c.is_urgent %}badge-locked{% else %}badge-draft{% endif %}">{{ c.priority.name|default:'Routine' }}</span></td>
+                    <td style="font-size:10px;">{{ c.raised_by|default:'—' }}<br>{{ c.raised_by_dept|default:'' }}<br>{{ c.raised_at|date:'d-M H:i' }}</td>
+                    <td><span class="{% if c.status == 'Approved' %}badge-approved{% elif c.status == 'Not Done' or c.status == 'Cancelled' %}badge-not-done{% elif c.status == 'Discussed / Awaiting Approval' or c.status == 'Deferred' %}badge-mdt-open{% elif c.status == 'Scheduled' or c.status == 'Rescheduled' %}badge-scheduled{% else %}badge-draft{% endif %}">{{ c.status }}</span></td>
+                    <td style="font-size:11px;">{% if c.status == 'Not Done' %}<em>Not Done:</em> {{ c.not_done_reason }}{% elif c.status == 'Cancelled' or c.status == 'Deferred' or c.status == 'Rescheduled' %}<em>{{ c.status }}:</em> {{ c.status_change_reason }}{% else %}{{ c.consensus|default:'—'|truncatechars:90 }}{% endif %}</td>
                     <td style="white-space:nowrap;">
                         <a href="{% url 'mdt_detail' c.mdt_id_pk %}" class="btn-access" style="font-size:10px;font-weight:bold;">Open</a>
                         <a href="{% url 'mdt_live' c.mdt_id_pk %}" class="btn-access" style="font-size:10px;">Live</a>
                         <a href="{% url 'mdt_pdf' c.mdt_id_pk %}" target="_blank" class="btn-access" style="font-size:10px;">PDF</a>
                     </td>
                 </tr>
-                {% empty %}<tr><td colspan="7" style="text-align:center;color:#666;padding:18px;">No MDT cases found.</td></tr>{% endfor %}
+                {% empty %}<tr><td colspan="10" style="text-align:center;color:#666;padding:18px;">No MDT cases match the selected filter.</td></tr>{% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 {% endblock %}

@@ -52,6 +52,7 @@ def patient_register_view(request, mr_no=None):
             obj.notes = request.POST.get('notes', '').strip() or None
             obj.last_modified_by = request.user.username
             obj.save()
+            obj.consultants.set(request.POST.getlist('consultants'))
             touch_recent_patient(request.user, obj)
             log_action(request.user, 'UPDATE' if is_edit else 'INSERT', 'tblPtDetails', obj.mr_no, f'Saved patient {obj.pt_name}')
             messages.success(request, f'Patient {obj.pt_name} [{obj.mr_no}] saved.')
@@ -61,13 +62,15 @@ def patient_register_view(request, mr_no=None):
 
     states = State.objects.all()
     districts = District.objects.filter(state=patient.state) if (patient and patient.state) else District.objects.all()[:50]
-    consultants = Consultant.objects.filter(is_active=True)
+    consultants = Consultant.objects.filter(is_active=True).select_related('department').order_by('department__name', 'consultant_name')
+    selected_consultant_ids = list(patient.consultants.values_list('consultant_id', flat=True)) if patient else []
     return render(request, 'patients/patient_form.html', {
         'patient': patient,
         'is_edit': is_edit,
         'states': states,
         'districts': districts,
         'consultants': consultants,
+        'selected_consultant_ids': selected_consultant_ids,
     })
 
 
@@ -82,8 +85,11 @@ def patient_summary_view(request, mr_no):
         'diagnoses': patient.diagnoses.filter(soft_deleted=False),
         'surgeries': patient.surgeries.filter(soft_deleted=False),
         'blood_tests': patient.blood_tests.filter(soft_deleted=False),
+        'procedures': patient.procedures.filter(soft_deleted=False).select_related('procedure_type').prefetch_related('pathology_reports__histology'),
         'imaging_studies': patient.imaging_studies.filter(soft_deleted=False).prefetch_related('imaging_sites'),
-        'pathology_reports': patient.pathology_reports.filter(soft_deleted=False),
+        'pathology_reports': patient.pathology_reports.filter(soft_deleted=False).select_related('procedure_type', 'linked_procedure__procedure_type', 'linked_surgery'),
+        'standalone_pathology': patient.pathology_reports.filter(soft_deleted=False, linked_procedure__isnull=True, linked_surgery__isnull=True),
+        'other_treatments': patient.other_treatments.filter(soft_deleted=False).select_related('modality'),
         'molecular_tests': patient.molecular_tests.filter(soft_deleted=False).prefetch_related('results__marker'),
         'echo_studies': patient.echo_studies.filter(soft_deleted=False),
         'nast_courses': patient.nast_courses.filter(soft_deleted=False).prefetch_related('cycles__drugs'),

@@ -87,6 +87,7 @@ class FollowUpStatus(models.Model):
 
     follow_up_status_id = models.BigAutoField(primary_key=True)
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='follow_up_records')
+    disease_episode = models.ForeignKey('treatment_planning.DiseaseEpisode', on_delete=models.SET_NULL, null=True, blank=True, related_name='followup_records')
     encounter = models.ForeignKey(Encounter, on_delete=models.SET_NULL, null=True, blank=True, related_name='followup_records')
     follow_up_date = models.DateField(default=date.today)
     next_follow_up_date = models.DateField(null=True, blank=True)

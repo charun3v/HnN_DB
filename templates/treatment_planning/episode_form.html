@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}New Disease Episode - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:650px;margin:0 auto;">
+    <div class="section-head"><span>+ New Disease Episode</span></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>Diagnosis</label><select name="diagnosis">{% for d in diagnoses %}<option value="{{ d.diagnosis_id }}">{{ d.primary_site|default:'Diagnosis' }} ({{ d.stage_text|default:'—' }})</option>{% endfor %}</select></div>
+            <div class="field"><label>Episode Type</label><select name="episode_type">{% for et in episode_types %}<option value="{{ et.episode_type_id }}">{{ et.name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>Label (optional)</label><input type="text" name="label" placeholder="e.g. Local Recurrence 2027"></div>
+            <div class="field"><label>Onset Date</label><input type="date" name="onset_date" value="{{ today|date:'Y-m-d' }}"></div>
+        </div>
+        <div class="field" style="margin-bottom:12px;"><label>Notes</label><textarea name="notes" rows="2"></textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Create Disease Episode</button>
+    </form>
+</div>
+{% endblock %}

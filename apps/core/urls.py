@@ -18,10 +18,14 @@ urlpatterns = [
     path('roles/<int:role_id>/edit/', views.role_edit_view, name='role_edit'),
 
     path('lookups/', views.lookup_manager_view, name='lookup_manager_default'),
+    path('lookups/<str:category>/reorder/', views.lookup_reorder_api, name='lookup_reorder'),
     path('lookups/<str:category>/', views.lookup_manager_view, name='lookup_manager'),
 
+    path('export-hub/', views.export_hub_view, name='export_hub'),
     path('export/', views.export_data_view, name='export_data'),
+    path('api/integration/patient/<str:mr_no>/', views.api_integration_patient_view, name='api_integration_patient'),
     path('backup/', views.backup_manager_view, name='backup_manager'),
     path('backup/download/<str:filename>/', views.backup_download_view, name='backup_download'),
     path('audit-log/', views.audit_log_view, name='audit_log'),
+    path('print-settings/', views.print_settings_view, name='print_settings'),
 ]

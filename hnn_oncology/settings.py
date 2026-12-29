@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'patients.apps.PatientsConfig',
     'clinical.apps.ClinicalConfig',
     'investigations.apps.InvestigationsConfig',
+    'treatment_planning.apps.TreatmentPlanningConfig',
     'mdt.apps.MdtConfig',
     'radiotherapy.apps.RadiotherapyConfig',
     'systemic.apps.SystemicConfig',

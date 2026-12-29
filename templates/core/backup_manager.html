@@ -1,22 +1,48 @@
 {% extends 'base.html' %}
-{% block title %}Backup & Restore{% endblock %}
+{% block title %}Backup & Auto-Backup Manager{% endblock %}
 {% block content %}
-<div class="section-box" style="max-width:780px;margin:0 auto;">
-    <div class="section-head"><span>💾 Database &amp; Media Backups</span></div>
+<div class="section-box" style="max-width:920px;margin:0 auto;">
+    <div class="section-head"><span>💾 Daily Automated Dual-Folder Backup Settings</span></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_settings">
+        <div class="form-grid-3" style="margin-bottom:10px;align-items:center;">
+            <label style="font-size:13px;font-weight:bold;color:#003366;"><input type="checkbox" name="auto_backup_enabled" {% if cfg.auto_backup_enabled %}checked{% endif %}> Enable Daily Auto-Backup</label>
+            <div class="field"><label>Daily Backup Time (24h HH:MM)</label><input type="time" name="backup_time" value="{{ cfg.backup_time|time:'H:i' }}"></div>
+            <div style="font-size:11px;color:#555;">
+                Last run: <strong>{{ cfg.last_run_at|default:'Never' }}</strong><br>
+                Status: <strong>{{ cfg.last_status|default:'—' }}</strong>
+            </div>
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+            <div class="field"><label>Backup Folder 1 *</label><input type="text" name="folder_1" value="{{ cfg.folder_1 }}" placeholder="e.g. D:\Backups\HnN_Primary"></div>
+            <div class="field"><label>Backup Folder 2 (Secondary Copy)</label><input type="text" name="folder_2" value="{{ cfg.folder_2 }}" placeholder="e.g. E:\Backups\HnN_Mirror"></div>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">
+            <label><input type="checkbox" name="include_main_data" {% if cfg.include_main_data %}checked{% endif %}> Main Data Excel (<code>{{ sample_main }}</code>)</label>
+            <label><input type="checkbox" name="include_user_data" {% if cfg.include_user_data %}checked{% endif %}> User Data Excel (<code>{{ sample_user }}</code>)</label>
+            <label><input type="checkbox" name="include_database" {% if cfg.include_database %}checked{% endif %}> SQLite DB Snapshot</label>
+            <label><input type="checkbox" name="include_media" {% if cfg.include_media %}checked{% endif %}> Clinical Photos / Media ZIP</label>
+        </div>
+        {% if cfg.last_message %}<div style="font-size:11px;padding:6px;background:#f4f7fb;border:1px solid #d0d7de;margin-bottom:10px;">Last message: {{ cfg.last_message }}</div>{% endif %}
+        <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Auto-Backup Settings</button>
+        </div>
+    </form>
+</div>
+
+<div class="section-box" style="max-width:920px;margin:12px auto;">
+    <div class="section-head">
+        <span>Manual Backup &amp; Recent Backup Files</span>
+        <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="run_now"><button type="submit" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;">▶ Run Backup Now (Both Folders)</button></form>
+    </div>
     <div class="section-body">
-        <form method="post" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;">
-            {% csrf_token %}
-            <label><input type="checkbox" name="include_media" checked> Include uploaded clinical photos &amp; documents</label>
-            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Create Backup Now</button>
-        </form>
         <table class="data-table">
-            <thead><tr><th>Filename</th><th>Size (MB)</th><th>Created</th><th>Action</th></tr></thead>
+            <thead><tr><th>Filename</th><th>Folder</th><th>Size (MB)</th><th>Created</th><th>Action</th></tr></thead>
             <tbody>
                 {% for b in backups %}
-                <tr><td>{{ b.filename }}</td><td>{{ b.size_mb }}</td><td>{{ b.created_at }}</td><td><a href="{% url 'backup_download' b.filename %}" class="btn-access" style="font-size:11px;">Download</a></td></tr>
-                {% empty %}
-                <tr><td colspan="4" style="text-align:center;color:#666;">No backups created yet.</td></tr>
-                {% endfor %}
+                <tr><td><strong>{{ b.filename }}</strong></td><td style="font-size:10px;color:#555;">{{ b.folder }}</td><td>{{ b.size_mb }}</td><td>{{ b.created_at|date:'d-M-Y H:i' }}</td><td><a href="{% url 'backup_download' b.filename %}" class="btn-access" style="font-size:10px;">Download</a></td></tr>
+                {% empty %}<tr><td colspan="5" style="text-align:center;color:#666;">No backups created yet.</td></tr>{% endfor %}
             </tbody>
         </table>
     </div>

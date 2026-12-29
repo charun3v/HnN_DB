@@ -2,6 +2,8 @@ from django.urls import path
 from radiotherapy import views
 
 urlpatterns = [
+    path('scheduler-settings/', views.scheduler_settings_view, name='scheduler_settings'),
+    path('api/scheduler/<str:mr_no>/', views.scheduler_lookup_api, name='scheduler_lookup_api'),
     path('patient/<str:mr_no>/', views.radiotherapy_hub_view, name='radiotherapy_hub'),
     path('patient/<str:mr_no>/ebrt/new/', views.ebrt_form_view, name='ebrt_create'),
     path('patient/<str:mr_no>/ebrt/<int:ebrt_course_id>/edit/', views.ebrt_form_view, name='ebrt_edit'),

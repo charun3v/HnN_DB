@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}PT Scheduler Integration Settings{% endblock %}
+{% block content %}
+<div class="section-box" style="max-width:780px;margin:20px auto;">
+    <div class="section-head"><span>🔗 PT Radiotherapy Scheduler Database Integration</span></div>
+    <div class="section-body">
+        <div class="msg-alert {% if conn_ok %}msg-success{% else %}msg-error{% endif %}">
+            <strong>Connection Status:</strong> {{ conn_msg }}
+            {% if conn_ok %} — Found <strong>{{ pt_cnt }}</strong> patient(s) and <strong>{{ rt_cnt }}</strong> RT schedule(s).{% endif %}
+        </div>
+        <form method="post" style="margin-bottom:14px;">
+            {% csrf_token %}
+            <div class="field" style="margin-bottom:10px;">
+                <label>PT Scheduler SQLite Database Path (connected strictly in read-only mode)</label>
+                <input type="text" name="scheduler_db_path" value="{{ scheduler_db_path }}" style="font-family:Consolas,monospace;">
+            </div>
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">Save &amp; Test Connection</button>
+        </form>
+        <div style="background:#f4f7fb;border:1px solid #d0d7de;padding:10px;font-size:12px;">
+            <strong>How the two databases talk to each other:</strong>
+            <ul style="margin:6px 0 0 18px;padding:0;">
+                <li><strong>HnN → PT Scheduler (Auto-populate EBRT):</strong> Every patient's <em>EBRT Form</em> automatically searches the Scheduler database (read-only) by MR No. or Name and lets you click <strong>Populate EBRT</strong> to copy simulation date, start/end dates, planned dose, fractions, machine, technique, and intent.</li>
+                <li><strong>PT Scheduler → HnN (Read-only JSON API):</strong> External tools or the Scheduler app can query <code>/api/integration/patient/&lt;MR_No&gt;/</code> to fetch H&amp;N diagnosis, assigned consultants, EBRT, and Brachytherapy summaries.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

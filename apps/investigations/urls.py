@@ -3,6 +3,8 @@ from investigations import views
 
 urlpatterns = [
     path('patient/<str:mr_no>/', views.investigations_hub_view, name='investigations_hub'),
+    path('patient/<str:mr_no>/procedure/new/', views.procedure_form_view, name='procedure_create'),
+    path('patient/<str:mr_no>/procedure/<int:procedure_id>/edit/', views.procedure_form_view, name='procedure_edit'),
     path('patient/<str:mr_no>/blood/new/', views.blood_form_view, name='blood_create'),
     path('patient/<str:mr_no>/blood/<int:blood_id>/edit/', views.blood_form_view, name='blood_edit'),
     path('patient/<str:mr_no>/imaging/new/', views.imaging_form_view, name='imaging_create'),

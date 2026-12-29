@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Admin Treatment Form Config{% endblock %}
+{% block content %}
+<div class="section-box" style="max-width:820px;margin:0 auto;">
+    <div class="section-head">
+        <span>🧩 Admin-Configurable Treatment Form Fields</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            {% for fk, fl in form_choices %}
+                <a href="?form={{ fk }}" class="btn-access" style="font-size:10px;{% if fk == current_form %}background:#003366;color:#fff;font-weight:bold;{% endif %}">{{ fl }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th>Field Key</th><th>Display Label</th><th>Order</th><th>Visible</th><th>Required</th><th>Save</th></tr></thead>
+            <tbody>
+                {% for f in fields %}
+                <tr>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="field_config_id" value="{{ f.field_config_id }}">
+                    <td><code>{{ f.field_name }}</code></td>
+                    <td><input type="text" name="label" value="{{ f.label }}" style="width:100%;padding:2px 4px;"></td>
+                    <td><input type="number" name="display_order" value="{{ f.display_order }}" style="width:55px;padding:2px;"></td>
+                    <td style="text-align:center;"><input type="checkbox" name="is_visible" {% if f.is_visible %}checked{% endif %}></td>
+                    <td style="text-align:center;"><input type="checkbox" name="is_required" {% if f.is_required %}checked{% endif %}></td>
+                    <td><button type="submit" class="btn-access" style="font-size:10px;background:#003366;color:#fff;">Save</button></td>
+                    </form>
+                </tr>
+                {% empty %}<tr><td colspan="6" style="color:#666;">No configurable fields for this form yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

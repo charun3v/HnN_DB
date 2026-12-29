@@ -32,6 +32,16 @@ class Role(models.Model):
     cap_mdt_participate = models.BooleanField(default=True)
     cap_mdt_approve = models.BooleanField(default=False)
     cap_mdt_mark_not_done = models.BooleanField(default=False)
+    cap_raise_mdt = models.BooleanField(default=True)
+    cap_cancel_reschedule_mdt = models.BooleanField(default=False)
+    # Treatment planning & research export capabilities
+    cap_view_treatment_plans = models.BooleanField(default=True)
+    cap_create_treatment_plans = models.BooleanField(default=False)
+    cap_edit_draft_plans = models.BooleanField(default=False)
+    cap_approve_treatment_plans = models.BooleanField(default=False)
+    cap_revise_treatment_plans = models.BooleanField(default=False)
+    cap_manage_templates = models.BooleanField(default=False)
+    cap_export_research = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'sbtblRole'
@@ -223,12 +233,34 @@ class AppSetting(models.Model):
 
 TREATMENT_STATUS_CHOICES = [
     ('PLANNED', 'Planned'),
+    ('SCHEDULED', 'Scheduled'),
     ('ONGOING', 'Ongoing'),
     ('ON_HOLD', 'On Hold'),
     ('COMPLETED', 'Completed'),
     ('NOT_STARTED', 'Not Started'),
     ('DISCONTINUED', 'Discontinued'),
+    ('CANCELLED', 'Cancelled'),
+    ('SUPERSEDED', 'Superseded'),
 ]
+
+
+class TreatmentStatusLookup(models.Model):
+    """Configurable lookup table for standardized treatment statuses across all modalities."""
+    status_id = models.AutoField(primary_key=True)
+    status_code = models.CharField(max_length=40, unique=True)
+    status_name = models.CharField(max_length=100)
+    requires_reason = models.BooleanField(default=False)
+    is_terminal = models.BooleanField(default=False)
+    color_class = models.CharField(max_length=40, blank=True, default='badge-draft')
+    display_order = models.IntegerField(default=1)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'sbtblTreatmentStatus'
+        ordering = ['display_order', 'status_name']
+
+    def __str__(self):
+        return self.status_name
 
 
 class ComplianceReason(models.Model):
@@ -238,6 +270,11 @@ class ComplianceReason(models.Model):
     applicable_to_not_started = models.BooleanField(default=True)
     applicable_to_on_hold = models.BooleanField(default=True)
     applicable_to_discontinued = models.BooleanField(default=True)
+    applicable_to_cancelled = models.BooleanField(default=True)
+    is_clinician_directed = models.BooleanField(
+        default=False,
+        help_text="If checked, classified as clinician-directed strategy change rather than patient non-compliance.",
+    )
     display_order = models.IntegerField(default=1)
     is_active = models.BooleanField(default=True)
 
@@ -259,3 +296,92 @@ class UserRecentPatient(models.Model):
         db_table = 'tblUserRecentPatients'
         unique_together = ('user', 'patient')
         ordering = ['-last_opened_at']
+
+
+class BackupConfig(models.Model):
+    """Singleton configuration for daily automated dual-folder backups."""
+    config_id = models.AutoField(primary_key=True)
+    auto_backup_enabled = models.BooleanField(default=False)
+    backup_time = models.TimeField(default='22:00', help_text="Daily auto-backup time (24h HH:MM, server local time)")
+    folder_1 = models.CharField(max_length=500, blank=True, default='', verbose_name="Backup Folder 1")
+    folder_2 = models.CharField(max_length=500, blank=True, default='', verbose_name="Backup Folder 2")
+    include_main_data = models.BooleanField(default=True, verbose_name="Main Patient Data Excel")
+    include_user_data = models.BooleanField(default=True, verbose_name="User Data Excel")
+    include_database = models.BooleanField(default=True, verbose_name="SQLite Database Snapshot")
+    include_media = models.BooleanField(default=False, verbose_name="Media / Clinical Photos ZIP")
+
+    last_run_at = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=30, blank=True, default='')
+    last_message = models.TextField(blank=True, default='')
+    updated_by = models.CharField(max_length=100, blank=True, default='')
+    updated_on = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'tblBackupConfig'
+
+    @classmethod
+    def get_active(cls):
+        from django.conf import settings
+        import datetime
+        obj, created = cls.objects.get_or_create(
+            pk=1,
+            defaults={
+                'backup_time': datetime.time(22, 0),
+                'folder_1': str(settings.BACKUP_DIR),
+                'folder_2': '',
+            },
+        )
+        return obj
+
+    def __str__(self):
+        return f"BackupConfig (Auto={self.auto_backup_enabled} @ {self.backup_time})"
+
+
+class PrintTemplateConfig(models.Model):
+    """
+    Admin-configurable printout settings for ALL PDF reports:
+    Hospital name/address, fonts, per-section font sizes, line spacing, and page margins.
+    """
+    TEMPLATE_CHOICES = [
+        ('OPERATIVE', 'Operative Details Printout'),
+        ('PATIENT_SUMMARY', 'Patient Clinical Summary PDF'),
+        ('EXAMINATION', 'Clinical Examination & SVG PDF'),
+        ('MDT_REPORT', 'MDT Tumour Board PDF'),
+    ]
+    FONT_CHOICES = [
+        ('Helvetica', 'Helvetica (Sans-serif)'),
+        ('Times-Roman', 'Times New Roman (Serif)'),
+        ('Courier', 'Courier (Monospace)'),
+    ]
+
+    config_id = models.AutoField(primary_key=True)
+    template_key = models.CharField(max_length=40, unique=True, choices=TEMPLATE_CHOICES)
+    hospital_name = models.CharField(max_length=200, default='Kidwai Memorial Institute of Oncology')
+    hospital_address = models.TextField(default='Dr. M. H. Marigowda Road, Bengaluru - 560029, Karnataka, India')
+
+    font_family = models.CharField(max_length=40, choices=FONT_CHOICES, default='Helvetica')
+    hospital_font_size = models.FloatField(default=13.0)
+    patient_header_font_size = models.FloatField(default=9.5)
+    section_heading_font_size = models.FloatField(default=10.5)
+    body_font_size = models.FloatField(default=9.0)
+    line_spacing = models.FloatField(default=1.35, help_text="Line leading multiplier, e.g. 1.2, 1.35, 1.5")
+
+    margin_top_mm = models.FloatField(default=15.0)
+    margin_bottom_mm = models.FloatField(default=15.0)
+    margin_left_mm = models.FloatField(default=15.0)
+    margin_right_mm = models.FloatField(default=15.0)
+
+    updated_by = models.CharField(max_length=100, blank=True, default='')
+    updated_on = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'tblPrintTemplateConfig'
+        ordering = ['template_key']
+
+    @classmethod
+    def get_for(cls, key):
+        obj, _ = cls.objects.get_or_create(template_key=key)
+        return obj
+
+    def __str__(self):
+        return f"PrintConfig: {self.get_template_key_display()}"

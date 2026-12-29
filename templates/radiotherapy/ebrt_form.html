@@ -4,6 +4,31 @@
 {% include 'includes/patient_form_header.html' %}
 <div class="section-box">
     <div class="section-head"><span>{% if course %}EBRT Course #{{ course.course_number }}{% else %}New EBRT Course{% endif %}</span><div style="display:flex;gap:6px;"><a href="{% url 'radiotherapy_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← RT Hub</a><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div></div>
+    {% if scheduler_schedules %}
+    <div style="background:#eef6ff;border-bottom:1px solid #b8d4f0;padding:8px 10px;font-size:11px;">
+        <strong style="color:#003366;">🔗 Matching RT Record(s) found in PT Scheduler Database — click "Populate" to auto-fill EBRT fields:</strong>
+        <table class="data-table" style="margin-top:5px;">
+            <thead><tr><th>MR / Name</th><th>Type / Site</th><th>Sim Date</th><th>Start → End</th><th>Dose / Fx</th><th>Machine / Tech / Intent</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for sr in scheduler_schedules %}
+                <tr>
+                    <td>{{ sr.mr_no }} — {{ sr.pt_name }}</td>
+                    <td>{{ sr.treatment_type }} / {{ sr.site_of_treatment|default:'—' }}</td>
+                    <td>{{ sr.date_of_sim|default:'—' }}</td>
+                    <td>{{ sr.best_start_date|default:'—' }} → {{ sr.best_end_date|default:'—' }}</td>
+                    <td>{{ sr.dose_planned|default:'—' }} Gy / {{ sr.no_of_fractions|default:'—' }} fx</td>
+                    <td>{{ sr.machine_name|default:'—' }} | {{ sr.technique_name|default:'—' }} | {{ sr.intent_name|default:'—' }}</td>
+                    <td><button type="button" class="btn-access" style="background:#003366;color:#fff;font-size:10px;font-weight:bold;"
+                        onclick="populateFromScheduler('{{ sr.date_of_sim|default:'' }}','{{ sr.best_start_date|default:'' }}','{{ sr.best_end_date|default:'' }}','{{ sr.dose_planned|default:'' }}','{{ sr.no_of_fractions|default:'' }}','{{ sr.technique_name|default:''|escapejs }}','{{ sr.intent_name|default:''|escapejs }}','{{ sr.machine_name|default:''|escapejs }}','{{ sr.notes|default:''|escapejs }}')">
+                        Populate EBRT</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif scheduler_error %}
+    <div style="background:#fffbeb;border-bottom:1px solid #fde68a;padding:5px 10px;font-size:11px;color:#92400e;">PT Scheduler: {{ scheduler_error }}</div>
+    {% endif %}
     <form method="post" enctype="multipart/form-data" class="section-body">
         {% csrf_token %}
         <div class="form-grid-4" style="margin-bottom:8px;">
@@ -36,4 +61,34 @@
         <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save EBRT Course</button>
     </form>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function _selectByText(selName, text) {
+    if (!text) return;
+    const sel = document.querySelector(`select[name="${selName}"]`);
+    if (!sel) return;
+    const low = text.toLowerCase();
+    for (const opt of sel.options) {
+        if (opt.text.toLowerCase().includes(low) || low.includes(opt.text.toLowerCase())) {
+            sel.value = opt.value;
+            break;
+        }
+    }
+}
+function populateFromScheduler(simDate, startDate, endDate, dose, fx, tech, intent, machine, notes) {
+    if (simDate) document.querySelector('input[name="sim_date"]').value = simDate.slice(0, 10);
+    if (startDate) document.querySelector('input[name="start_date"]').value = startDate.slice(0, 10);
+    if (endDate) document.querySelector('input[name="end_date"]').value = endDate.slice(0, 10);
+    if (dose) document.querySelector('input[name="planned_dose_gy"]').value = dose;
+    if (fx) document.querySelector('input[name="fractions_planned"]').value = fx;
+    _selectByText('technique', tech);
+    _selectByText('intent', intent);
+    _selectByText('rt_machine', machine);
+    if (notes) {
+        const ta = document.querySelector('textarea[name="notes"]');
+        if (ta && !ta.value.includes(notes)) ta.value = (ta.value ? ta.value + '\n' : '') + '[PT Scheduler] ' + notes;
+    }
+}
+</script>
 {% endblock %}

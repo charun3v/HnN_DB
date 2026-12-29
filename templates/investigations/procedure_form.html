@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Procedure Investigation - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+<div class="section-box" style="max-width:820px;margin:0 auto;">
+    <div class="section-head"><span>🔬 Diagnostic Procedure (Endoscopy / Laryngoscopy / DNE / Bronchoscopy / Colonoscopy / USG)</span><a href="{% url 'investigations_hub' patient.mr_no %}" class="btn-access" style="font-size:11px;">← Hub</a></div>
+    <form method="post" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-4" style="margin-bottom:8px;">
+            <div class="field"><label>Procedure Date * (Mandatory)</label><input type="date" name="procedure_date" value="{{ obj.procedure_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field"><label>Procedure Type (Lookup) *</label><select name="procedure_type" required><option value="">-- Select --</option>{% for pt in procedure_types %}<option value="{{ pt.procedure_type_id }}" {% if obj.procedure_type_id == pt.procedure_type_id %}selected{% endif %}>{{ pt.name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Phase / Timepoint</label><select name="phase_tag"><option value="">—</option>{% for p in phase_tags %}<option value="{{ p.phase_id }}" {% if obj.phase_tag_id == p.phase_id or not obj and default_phase and default_phase.phase_id == p.phase_id %}selected{% endif %}>{{ p.phase_name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Performed By</label><input type="text" name="performed_by" value="{{ obj.performed_by|default:'' }}"></div>
+        </div>
+        <div class="field" style="margin-bottom:8px;"><label>Subtype / Site Detail</label><input type="text" name="procedure_detail" value="{{ obj.procedure_detail|default:'' }}" placeholder="e.g. Right vocal cord biopsy taken"></div>
+        <div class="field" style="margin-bottom:8px;"><label>Findings</label><textarea name="findings" rows="4">{{ obj.findings|default:'' }}</textarea></div>
+        <div class="field" style="margin-bottom:10px;"><label>Impression</label><textarea name="impression" rows="2">{{ obj.impression|default:'' }}</textarea></div>
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">💾 Save Procedure</button>
+        {% if obj %}<a href="{% url 'pathology_create' patient.mr_no %}?procedure={{ obj.procedure_id }}" class="btn-access" style="margin-left:6px;background:#155724;color:#fff;">+ Add Tagged Pathology Report</a>{% endif %}
+    </form>
+</div>
+{% if linked_pathology %}
+<div class="section-box" style="max-width:820px;margin:10px auto;">
+    <div class="section-head"><span>Clubbed Pathology Reports ({{ linked_pathology|length }})</span></div>
+    <div class="section-body">
+        {% for pr in linked_pathology %}<div><strong>{{ pr.path_date }}</strong> — {{ pr.histology|default:'' }} {{ pr.impression|default:pr.details|truncatechars:120 }} <a href="{% url 'pathology_edit' patient.mr_no pr.path_id %}">Edit</a></div>{% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

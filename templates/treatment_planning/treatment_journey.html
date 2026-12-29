@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+{% block title %}Treatment Journey - {{ patient.mr_no }}{% endblock %}
+{% block content %}
+{% include 'includes/patient_form_header.html' %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:15px;color:#003366;">🧭 Treatment Journey</strong>
+        <form method="get" style="display:inline;">
+            <select name="episode" onchange="this.form.submit()" style="padding:3px 6px;font-size:12px;">
+                {% for ep in episodes %}
+                    <option value="{{ ep.episode_id }}" {% if active_ep and active_ep.episode_id == ep.episode_id %}selected{% endif %}>{{ ep.display_title }} ({{ ep.onset_date }})</option>
+                {% empty %}
+                    <option>No episodes yet</option>
+                {% endfor %}
+            </select>
+        </form>
+        <a href="{% url 'episode_create' patient.mr_no %}" class="btn-access" style="font-size:11px;">+ New Episode</a>
+        <a href="{% url 'staging_create' patient.mr_no %}" class="btn-access" style="font-size:11px;">+ Add Staging Snapshot</a>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% if can_create_plan %}<a href="{% url 'plan_create' patient.mr_no %}" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;font-size:11px;">+ New Treatment Plan</a>{% endif %}
+        <a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ Raise / Open MDT</a>
+    </div>
+</div>
+
+{% if next_action %}
+<div style="background:#eef6ff;border:1px solid #93c5fd;padding:7px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+    <span><strong>Next Pending Action:</strong> {{ next_action.label }}</span>
+    <a href="{{ next_action.url }}" class="btn-access" style="background:#003366;color:#fff;font-size:11px;font-weight:bold;">Open →</a>
+</div>
+{% endif %}
+
+<!-- Chronological Auto-Ordered Delivered Treatments (Oldest -> Newest) -->
+<div class="section-box" style="border-color:#003366;">
+    <div class="section-head" style="background:#003366;color:#fff;">
+        <span>⏱️ All Treatments — Chronological Timeline (Oldest → Newest)</span>
+        <form method="get" action="{% url 'add_treatment_dispatch' patient.mr_no %}" style="display:flex;gap:5px;align-items:center;">
+            <select name="modality" required style="font-size:11px;padding:3px 6px;">
+                <option value="">-- Select Modality --</option>
+                {% for m in modalities %}<option value="{{ m.modality_id }}">{{ m.name }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn-access" style="background:#16a34a;color:#fff;border-color:#15803d;font-weight:bold;font-size:11px;">+ Add Treatment</button>
+        </form>
+    </div>
+    <div class="section-body">
+        <table class="data-table">
+            <thead><tr><th style="width:100px;">Date</th><th style="width:170px;">Modality</th><th>Treatment / Procedure</th><th>Details / Special Notes</th><th style="width:100px;">Status</th><th style="width:130px;">Actions</th></tr></thead>
+            <tbody>
+                {% for ct in chrono_treatments %}
+                <tr>
+                    <td><strong>{{ ct.date_label }}</strong></td>
+                    <td>{{ ct.modality }}</td>
+                    <td><a href="{{ ct.url }}" style="font-weight:bold;color:#003366;">{{ ct.title }}</a></td>
+                    <td style="font-size:11px;">{{ ct.details }}{% if ct.special_notes %}<div style="background:#fff8e1;border-left:3px solid #f59e0b;padding:2px 5px;margin-top:2px;"><strong>Special Note:</strong> {{ ct.special_notes }}</div>{% endif %}</td>
+                    <td><span class="{% if ct.status == 'COMPLETED' %}badge-approved{% elif ct.status == 'ONGOING' %}badge-scheduled{% else %}badge-draft{% endif %}">{{ ct.status }}</span></td>
+                    <td style="white-space:nowrap;">
+                        <a href="{{ ct.url }}" class="btn-access" style="font-size:10px;">Open</a>
+                        {% if ct.pdf_url %}<a href="{{ ct.pdf_url }}" target="_blank" class="btn-access" style="font-size:10px;">🖨️ PDF</a>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center;color:#666;padding:14px;">No treatments recorded yet. Use <strong>+ Add Treatment</strong> above to add Surgery, Systemic Therapy, Radiotherapy, Nuclear Medicine, or Others.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Treatment Plan Overview Header -->
+{% if active_plan %}
+<div class="section-box">
+    <div class="section-head">
+        <span>
+            Plan #{{ active_plan.plan_id }}: {{ active_plan.plan_title|default:'Treatment Plan' }}
+            <span class="{% if active_plan.status == 'ACTIVE' %}badge-approved{% elif active_plan.status == 'DRAFT' %}badge-draft{% else %}badge-scheduled{% endif %}" style="margin-left:6px;">{{ active_plan.get_status_display }}</span>
+            {% if active_plan.is_retrospective %}<span class="badge-scheduled" style="margin-left:4px;">Retrospective</span>{% endif %}
+        </span>
+        <div style="display:flex;gap:6px;">
+            {% if active_plan.status != 'ACTIVE' and can_approve_plan %}
+                <form method="post" action="{% url 'plan_approve' active_plan.plan_id %}">{% csrf_token %}<button class="btn-access" style="background:#155724;color:#fff;font-size:11px;font-weight:bold;">✓ Approve &amp; Activate</button></form>
+            {% endif %}
+            {% if can_revise_plan %}
+                <a href="{% url 'plan_revise' active_plan.plan_id %}" class="btn-access" style="background:#9a3412;color:#fff;font-size:11px;font-weight:bold;">↻ Revise Plan (New Version)</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="section-body">
+        <div class="form-grid-4" style="font-size:12px;margin-bottom:8px;">
+            <div><strong>Intent:</strong> {{ active_plan.intent.name|default:'—' }}</div>
+            <div><strong>Decision Date / Source:</strong> {{ active_plan.decision_date }} ({{ active_plan.decision_source.name|default:'Clinical' }})</div>
+            <div><strong>Responsible Consultant:</strong> {{ active_plan.responsible_consultant.consultant_name|default:'Unassigned' }}</div>
+            <div><strong>Active Version:</strong> v{{ active_version.version_number|default:1 }} {% if active_plan.linked_mdt %}| <a href="{% url 'mdt_detail' active_plan.linked_mdt_id %}">{{ active_plan.linked_mdt.mdt_id }}</a>{% endif %}</div>
+        </div>
+        <div style="font-size:11px;padding:6px 8px;background:#f8fafc;border:1px solid #d0d7de;">
+            <div><strong>Original Plan:</strong> {{ original_version.derived_pathway_summary|default:'—' }}</div>
+            <div style="margin-top:3px;"><strong>Current Plan (v{{ active_version.version_number }}):</strong> {{ active_version.derived_pathway_summary|default:'—' }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Vertical Timeline Cards -->
+<div class="section-box">
+    <div class="section-head"><span>📅 Planned vs Actual Treatment Timeline</span></div>
+    <div class="section-body">
+        {% for pitem in phases_data %}
+        <div style="border:1px solid #9ab0c7;border-left:5px solid {% if pitem.status == 'Completed' %}#155724{% elif pitem.status == 'Ongoing' %}#1e40af{% elif pitem.status == 'Pending Decision' %}#b45309{% else %}#64748b{% endif %};margin-bottom:10px;background:#fff;">
+            <div style="background:#f0f4f8;padding:5px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d0d7de;">
+                <div>
+                    <strong>Phase {{ pitem.phase.phase_order }}: {{ pitem.phase.phase_name }}</strong>
+                    {% if pitem.phase.is_decision_checkpoint %}<span class="badge-mdt-open" style="margin-left:6px;">Decision Checkpoint</span>{% endif %}
+                    {% if pitem.phase.is_conditional %}<span class="badge-draft" style="margin-left:4px;">Conditional</span>{% endif %}
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <span class="{% if pitem.status == 'Completed' %}badge-approved{% elif pitem.status == 'Ongoing' %}badge-scheduled{% elif pitem.status == 'Pending Decision' %}badge-mdt-open{% else %}badge-draft{% endif %}">{{ pitem.status }}</span>
+                    {% if pitem.phase.is_decision_checkpoint and not pitem.phase.checkpoint_resolved %}
+                        <a href="{% url 'checkpoint_resolve' pitem.phase.phase_id %}" class="btn-access" style="background:#d97706;color:#fff;font-size:10px;font-weight:bold;">Resolve Checkpoint</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div style="padding:8px 10px;">
+                {% for ci in pitem.components %}
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 8px;border:1px solid #e2e8f0;margin-bottom:5px;background:#fafafa;">
+                    <div>
+                        <a href="{{ ci.url }}" style="font-weight:bold;color:#003366;text-decoration:none;font-size:13px;">{{ ci.obj.display_name }}</a>
+                        <span class="{% if ci.status == 'COMPLETED' %}badge-approved{% elif ci.status == 'ONGOING' or ci.status == 'SCHEDULED' %}badge-scheduled{% elif ci.status == 'ON_HOLD' %}badge-mdt-open{% elif ci.status == 'DISCONTINUED' or ci.status == 'NOT_STARTED' %}badge-locked{% elif ci.status == 'CANCELLED' %}badge-not-done{% else %}badge-draft{% endif %}" style="margin-left:6px;font-size:10px;">{{ ci.status }}</span>
+                        <div style="font-size:11px;color:#555;margin-top:2px;">
+                            {% if ci.obj.actual_start_date or ci.obj.planned_start_date %}
+                                Start: {{ ci.obj.actual_start_date|default:ci.obj.planned_start_date }}
+                            {% endif %}
+                            {% if ci.obj.completion_date %} → End: {{ ci.obj.completion_date }}{% endif %}
+                            {% if ci.obj.outcome_summary %} | {{ ci.obj.outcome_summary }}{% endif %}
+                            {% if ci.obj.compliance_reason %} | <em style="color:#9a3412;">Reason: {{ ci.obj.compliance_reason.reason_name }} ({% if ci.obj.compliance_reason.is_clinician_directed %}Clinician-directed{% else %}Non-compliance{% endif %})</em>{% endif %}
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:5px;align-items:center;">
+                        <a href="{{ ci.url }}" class="btn-access" style="font-size:11px;background:#003366;color:#fff;">Open Record →</a>
+                        {% if not ci.obj.linked_record %}
+                        <form method="post" action="{% url 'component_status_update' ci.obj.component_id %}" style="display:flex;gap:3px;">
+                            {% csrf_token %}
+                            <select name="status_code" style="font-size:10px;padding:1px;">
+                                <option value="PLANNED" {% if ci.status == 'PLANNED' %}selected{% endif %}>Planned</option>
+                                <option value="SCHEDULED" {% if ci.status == 'SCHEDULED' %}selected{% endif %}>Scheduled</option>
+                                <option value="NOT_STARTED" {% if ci.status == 'NOT_STARTED' %}selected{% endif %}>Not Started</option>
+                                <option value="ON_HOLD" {% if ci.status == 'ON_HOLD' %}selected{% endif %}>On Hold</option>
+                                <option value="DISCONTINUED" {% if ci.status == 'DISCONTINUED' %}selected{% endif %}>Discontinued</option>
+                                <option value="CANCELLED" {% if ci.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                            </select>
+                            <select name="compliance_reason" style="font-size:10px;padding:1px;max-width:120px;">
+                                <option value="">Reason...</option>
+                                {% for cr in compliance_reasons %}<option value="{{ cr.reason_id }}">{{ cr.reason_name }}</option>{% endfor %}
+                            </select>
+                            <button type="submit" class="btn-access" style="font-size:10px;padding:1px 5px;">Set</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                <!-- Quick add concurrent component inside this same phase -->
+                {% if can_create_plan %}
+                <form method="post" action="{% url 'component_add' pitem.phase.phase_id %}" style="display:flex;gap:4px;margin-top:4px;align-items:center;font-size:11px;">
+                    {% csrf_token %}
+                    <span style="color:#666;">+ Concurrent/combined component:</span>
+                    <select name="component_type" style="font-size:10px;padding:2px;">{% for ct in component_types %}<option value="{{ ct.component_type_id }}">{{ ct.name }}</option>{% endfor %}</select>
+                    <button type="submit" class="btn-access" style="font-size:10px;padding:1px 6px;">Add to Phase</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+            <p style="color:#666;">No phases defined yet. Add a phase below.</p>
+        {% endfor %}
+
+        {% if active_version and can_create_plan %}
+        <form method="post" action="{% url 'phase_add' active_version.version_id %}" style="background:#f4f7fb;border:1px dashed #8a9ab0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:8px;">
+            {% csrf_token %}
+            <div class="field"><label>Phase Name</label><input type="text" name="phase_name" placeholder="e.g. Adjuvant Therapy"></div>
+            <div class="field"><label>Component Type</label><select name="component_type">{% for ct in component_types %}<option value="{{ ct.component_type_id }}">{{ ct.name }}</option>{% endfor %}</select></div>
+            <div class="field"><label>Planned Start</label><input type="date" name="planned_start_date"></div>
+            <label style="font-size:11px;padding-bottom:4px;"><input type="checkbox" name="is_conditional"> Conditional</label>
+            <label style="font-size:11px;padding-bottom:4px;"><input type="checkbox" name="is_decision_checkpoint"> Checkpoint</label>
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-size:11px;font-weight:bold;">+ Add Phase</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="section-box">
+    <div class="section-body" style="text-align:center;padding:24px;">
+        <p style="color:#555;">No treatment plan created for this episode yet.</p>
+        {% if can_create_plan %}<a href="{% url 'plan_create' patient.mr_no %}" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;">+ Create Treatment Plan (2–3 clicks)</a>{% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if has_unlinked and active_plan %}
+<div class="section-box" style="border-color:#fde68a;">
+    <div class="section-head" style="background:#fffbeb;color:#92400e;"><span>🔗 Unlinked Historical Records — Associate with Treatment Journey</span></div>
+    <div class="section-body" style="font-size:11px;display:flex;gap:8px;flex-wrap:wrap;">
+        {% for s in unlinked.surgeries %}<form method="post" action="{% url 'retro_link' patient.mr_no %}">{% csrf_token %}<input type="hidden" name="kind" value="surgery"><input type="hidden" name="rec_id" value="{{ s.surgery_id }}"><button class="btn-access" style="font-size:10px;">Link Surgery: {{ s.procedure_name }}</button></form>{% endfor %}
+        {% for n in unlinked.nast %}<form method="post" action="{% url 'retro_link' patient.mr_no %}">{% csrf_token %}<input type="hidden" name="kind" value="nast"><input type="hidden" name="rec_id" value="{{ n.nast_course_id }}"><button class="btn-access" style="font-size:10px;">Link NAST #{{ n.course_number }}</button></form>{% endfor %}
+        {% for r in unlinked.ebrt %}<form method="post" action="{% url 'retro_link' patient.mr_no %}">{% csrf_token %}<input type="hidden" name="kind" value="ebrt"><input type="hidden" name="rec_id" value="{{ r.ebrt_course_id }}"><button class="btn-access" style="font-size:10px;">Link EBRT #{{ r.course_number }}</button></form>{% endfor %}
+        {% for b in unlinked.brachy %}<form method="post" action="{% url 'retro_link' patient.mr_no %}">{% csrf_token %}<input type="hidden" name="kind" value="brachy"><input type="hidden" name="rec_id" value="{{ b.brachy_course_id }}"><button class="btn-access" style="font-size:10px;">Link Brachy #{{ b.course_number }}</button></form>{% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="form-grid-2">
+    <div class="section-box">
+        <div class="section-head"><span>📊 Preserved Staging History</span><a href="{% url 'staging_create' patient.mr_no %}" class="btn-access" style="font-size:10px;">+ Add</a></div>
+        <div class="section-body">
+            <table class="data-table">
+                <thead><tr><th>Date</th><th>Phase</th><th>TNM / Stage</th></tr></thead>
+                <tbody>
+                    {% for sa in stagings %}<tr><td>{{ sa.assessment_date }}</td><td>{{ sa.phase_tag|default:'—' }} ({{ sa.staging_prefix }})</td><td><strong>{{ sa.tnm_display }}</strong></td></tr>
+                    {% empty %}<tr><td colspan="3" style="color:#666;">No staging snapshots yet.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="section-box">
+        <div class="section-head"><span>🏛️ Recent MDT Decisions</span><a href="{% url 'mdt_patient_history' patient.mr_no %}" class="btn-access" style="font-size:10px;">All MDTs</a></div>
+        <div class="section-body">
+            {% for m in mdts %}
+            <div style="border-bottom:1px solid #eee;padding:4px 0;font-size:11px;">
+                <a href="{% url 'mdt_detail' m.mdt_id_pk %}"><strong>{{ m.mdt_id }}</strong></a> — {{ m.purpose|default:'MDT' }}
+                <span class="{% if m.status == 'Approved' %}badge-approved{% elif m.status == 'Not Done' or m.status == 'Cancelled' %}badge-not-done{% else %}badge-mdt-open{% endif %}">{{ m.status }}</span>
+                <div style="color:#555;">{{ m.consensus|default:m.not_done_reason|default:'—'|truncatechars:120 }}</div>
+            </div>
+            {% empty %}<span style="color:#666;font-size:11px;">No MDT discussions yet (MDT is optional).</span>{% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

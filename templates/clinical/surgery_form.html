@@ -2,47 +2,80 @@
 {% block title %}Surgery Record - {{ patient.mr_no }}{% endblock %}
 {% block content %}
 {% include 'includes/patient_form_header.html' %}
-<div class="section-box">
-    <div class="section-head"><span>{% if surgery %}Edit Surgery: {{ surgery.procedure_name }}{% else %}New Surgery Record{% endif %}</span><div style="display:flex;gap:6px;"><a href="{% url 'surgery_list' patient.mr_no %}" class="btn-access" style="font-size:11px;">← All Surgeries</a><a href="{% url 'mdt_launch' patient.mr_no %}" class="btn-access btn-mdt" style="font-size:11px;">🏛️ MDT</a></div></div>
+<div class="section-box" style="max-width:920px;margin:0 auto;">
+    <div class="section-head">
+        <span>{% if surgery %}Edit Surgery: {{ surgery.procedure_name }}{% else %}Add Surgery{% endif %}</span>
+        <div style="display:flex;gap:6px;">
+            {% if surgery %}
+                <a href="{% url 'operative_pdf' patient.mr_no surgery.surgery_id %}" target="_blank" class="btn-access" style="background:#eef6ff;color:#003366;font-weight:bold;font-size:11px;">🖨️ Print Operative Notes PDF</a>
+                <a href="{% url 'pathology_create' patient.mr_no %}?surgery={{ surgery.surgery_id }}" class="btn-access" style="background:#155724;color:#fff;font-size:11px;">+ Tag Pathology Report</a>
+            {% endif %}
+            <a href="{% url 'surgery_list' patient.mr_no %}" class="btn-access" style="font-size:11px;">← All Surgeries</a>
+        </div>
+    </div>
     <form method="post" enctype="multipart/form-data" class="section-body">
         {% csrf_token %}
-        <div class="form-grid-4" style="margin-bottom:8px;">
-            <div class="field"><label>Surgery Date</label><input type="date" name="surgery_date" value="{{ surgery.surgery_date|date:'Y-m-d'|default:'' }}"></div>
-            <div class="field" style="grid-column:span 2;"><label>Procedure Name *</label><input type="text" name="procedure_name" value="{{ surgery.procedure_name|default:'' }}" required placeholder="e.g. Wide Local Excision + Hemimandibulectomy"></div>
-            <div class="field"><label>Intent</label><select name="surgical_intent"><option value="">—</option>{% for k,v in intents %}<option value="{{ k }}" {% if surgery.surgical_intent == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <!-- 5 Core Requested Surgery Fields -->
+        <div class="form-grid-3" style="margin-bottom:10px;">
+            <div class="field"><label>1. Date of Surgery *</label><input type="date" name="surgery_date" value="{{ surgery.surgery_date|date:'Y-m-d'|default:'' }}" required></div>
+            <div class="field" style="grid-column:span 2;"><label>2. Procedure Done *</label><input type="text" name="procedure_name" value="{{ surgery.procedure_name|default:'' }}" required placeholder="e.g. Wide Local Excision + Hemimandibulectomy + MND"></div>
         </div>
-        <div class="form-grid-4" style="margin-bottom:8px;">
-            <div class="field"><label>Reconstruction</label><input type="text" name="reconstruction" value="{{ surgery.reconstruction|default:'' }}" placeholder="e.g. PMMC / FRAFF"></div>
-            <div class="field"><label>Neck Dissection?</label><select name="neck_dissection_performed"><option value="">—</option><option value="True" {% if surgery.neck_dissection_performed == True %}selected{% endif %}>Yes</option><option value="False" {% if surgery.neck_dissection_performed == False %}selected{% endif %}>No</option></select></div>
-            <div class="field"><label>ND Type</label><input type="text" name="neck_dissection_type" value="{{ surgery.neck_dissection_type|default:'' }}" placeholder="SOHND / MND / RND"></div>
-            <div class="field"><label>Neck Levels</label><input type="text" name="neck_levels_dissected" value="{{ surgery.neck_levels_dissected|default:'' }}" placeholder="e.g. I-III / I-V"></div>
+        <div class="field" style="margin-bottom:10px;">
+            <label>3. Operative Notes</label>
+            <textarea name="operative_notes" rows="5" placeholder="Detailed operative findings and steps...">{{ surgery.operative_notes|default:'' }}</textarea>
         </div>
-        <div class="form-grid-4" style="margin-bottom:8px;">
-            <div class="field"><label>Margin Status</label><select name="margin_status"><option value="">—</option>{% for k,v in margins %}<option value="{{ k }}" {% if surgery.margin_status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
-            <div class="field"><label>Closest Margin (mm)</label><input type="number" step="0.1" name="closest_margin_mm" value="{{ surgery.closest_margin_mm|default_if_none:'' }}"></div>
-            <div class="field"><label>DOI (mm)</label><input type="number" step="0.1" name="doi_mm" value="{{ surgery.doi_mm|default_if_none:'' }}"></div>
-            <div class="field"><label>WPOI</label><input type="text" name="wpoi" value="{{ surgery.wpoi|default:'' }}"></div>
+        <div class="field" style="margin-bottom:10px;">
+            <label>4. Special Notes <span style="color:#003366;font-weight:normal;">(Highlighted in Patient Summary &amp; Summary PDF)</span></label>
+            <textarea name="special_notes" rows="2" style="border-color:#003366;" placeholder="Key highlight note for summary (e.g. close margin, nerve preserved, flap issue)">{{ surgery.special_notes|default:'' }}</textarea>
         </div>
-        <div class="form-grid-4" style="margin-bottom:8px;">
-            <div class="field"><label>PNI</label><select name="pni"><option value="">—</option><option value="True" {% if surgery.pni == True %}selected{% endif %}>Present</option><option value="False" {% if surgery.pni == False %}selected{% endif %}>Absent</option></select></div>
-            <div class="field"><label>LVI</label><select name="lvi"><option value="">—</option><option value="True" {% if surgery.lvi == True %}selected{% endif %}>Present</option><option value="False" {% if surgery.lvi == False %}selected{% endif %}>Absent</option></select></div>
-            <div class="field"><label>ENE</label><select name="ene"><option value="">—</option><option value="True" {% if surgery.ene == True %}selected{% endif %}>Present</option><option value="False" {% if surgery.ene == False %}selected{% endif %}>Absent</option></select></div>
-            <div class="field"><label>Bone / Cartilage Invasion</label><select name="bone_invasion"><option value="">—</option><option value="True" {% if surgery.bone_invasion == True %}selected{% endif %}>Present</option><option value="False" {% if surgery.bone_invasion == False %}selected{% endif %}>Absent</option></select></div>
-        </div>
-        <div class="form-grid-4" style="margin-bottom:8px;">
-            <div class="field"><label>Nodes Examined</label><input type="number" name="nodes_examined" value="{{ surgery.nodes_examined|default_if_none:'' }}"></div>
-            <div class="field"><label>Nodes Positive</label><input type="number" name="nodes_positive" value="{{ surgery.nodes_positive|default_if_none:'' }}"></div>
-            <div class="field"><label>pT</label><input type="text" name="path_t" value="{{ surgery.path_t|default:'' }}"></div>
-            <div class="field"><label>pN</label><input type="text" name="path_n" value="{{ surgery.path_n|default:'' }}"></div>
-        </div>
-        <div class="form-grid-2" style="margin-bottom:8px;">
-            <div class="field"><label>Pathology Notes</label><textarea name="pathology_notes" rows="2">{{ surgery.pathology_notes|default:'' }}</textarea></div>
-            <div class="field"><label>Operative Notes / Complications</label><textarea name="operative_notes" rows="2">{{ surgery.operative_notes|default:'' }}</textarea></div>
+        <div class="form-grid-3" style="margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #d0d7de;">
+            <div class="field">
+                <label>5. Any Post-op Complications?</label>
+                <select name="post_op_complications" id="compSel" onchange="toggleCompBox(this.value)">
+                    <option value="">— Not Recorded —</option>
+                    <option value="False" {% if surgery.post_op_complications == False %}selected{% endif %}>No</option>
+                    <option value="True" {% if surgery.post_op_complications == True %}selected{% endif %}>Yes</option>
+                </select>
+            </div>
+            <div class="field" id="compTextBox" style="grid-column:span 2;display:{% if surgery.post_op_complications == True %}block{% else %}none{% endif %};">
+                <label>Post-op Complication Details</label>
+                <textarea name="complications" rows="2" placeholder="Describe complications...">{{ surgery.complications|default:'' }}</textarea>
+            </div>
         </div>
 
-        {% include 'includes/photo_upload_section.html' with section_title="Surgery / Intra-op / Specimen Pictures" default_category="intraop" default_category_label="Intra-operative Picture" %}
+        {% if tagged_pathology %}
+        <div style="margin-bottom:10px;padding:8px;background:#e8f5e9;border:1px solid #c3e6cb;font-size:12px;">
+            <strong>Clubbed Pathology Report(s):</strong>
+            {% for pr in tagged_pathology %}
+                <div>• <a href="{% url 'pathology_edit' patient.mr_no pr.path_id %}">{{ pr.path_date }}</a>: {{ pr.histology|default:'' }} {{ pr.impression|default:pr.details|truncatechars:100 }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
 
-        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">💾 Save Surgery</button>
+        <!-- Collapsible Optional Details (Pathology can be entered in Investigations -> Pathology) -->
+        <details style="margin-bottom:10px;border:1px solid #d0d7de;padding:6px 10px;background:#fafafa;">
+            <summary style="cursor:pointer;font-weight:bold;font-size:11px;color:#555;">Optional Additional Surgical Details (Reconstruction / Neck Dissection / Legacy Pathology)</summary>
+            <div style="margin-top:8px;">
+                <div class="form-grid-4" style="margin-bottom:8px;">
+                    <div class="field"><label>Intent</label><select name="surgical_intent"><option value="">—</option>{% for k,v in intents %}<option value="{{ k }}" {% if surgery.surgical_intent == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+                    <div class="field"><label>Reconstruction</label><input type="text" name="reconstruction" value="{{ surgery.reconstruction|default:'' }}"></div>
+                    <div class="field"><label>ND Type</label><input type="text" name="neck_dissection_type" value="{{ surgery.neck_dissection_type|default:'' }}"></div>
+                    <div class="field"><label>Neck Levels</label><input type="text" name="neck_levels_dissected" value="{{ surgery.neck_levels_dissected|default:'' }}"></div>
+                </div>
+                <div style="font-size:11px;color:#555;">Tip: Record full surgical histopathology in <a href="{% url 'pathology_create' patient.mr_no %}{% if surgery %}?surgery={{ surgery.surgery_id }}{% endif %}"><strong>Investigations → Pathology</strong></a> and tag it to this surgery so they appear clubbed together in the Summary.</div>
+            </div>
+        </details>
+
+        {% include 'includes/photo_upload_section.html' with section_title="Surgery / Intra-op Pictures" default_category="intraop" default_category_label="Intra-operative Picture" %}
+
+        <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 16px;">💾 Save Surgery</button>
     </form>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function toggleCompBox(val) {
+    document.getElementById('compTextBox').style.display = (val === 'True') ? 'block' : 'none';
+}
+</script>
 {% endblock %}

@@ -377,7 +377,9 @@ def surgery_form_view(request, mr_no, surgery_id=None):
         obj.path_n = request.POST.get('path_n', '').strip() or None
         obj.pathology_notes = request.POST.get('pathology_notes', '').strip() or None
         obj.operative_notes = request.POST.get('operative_notes', '').strip() or None
-        obj.complications = request.POST.get('complications', '').strip() or None
+        obj.special_notes = request.POST.get('special_notes', '').strip() or None
+        obj.post_op_complications = _parse_tri(request.POST.get('post_op_complications'))
+        obj.complications = request.POST.get('complications', '').strip() or None if obj.post_op_complications else None
         obj.last_modified_by = request.user.username
         obj.save()
         save_uploaded_photos(request, patient, 'surgery', obj.surgery_id, default_category='intraop')
@@ -386,6 +388,8 @@ def surgery_form_view(request, mr_no, surgery_id=None):
         return redirect('surgery_edit', mr_no=patient.mr_no, surgery_id=obj.surgery_id)
 
     photos = ClinicalPhoto.objects.filter(module='surgery', object_id=sg.surgery_id, soft_deleted=False) if sg else []
+    from treatment_planning.models import TreatmentFormFieldConfig
+    fcfg = {fc.field_name: fc for fc in TreatmentFormFieldConfig.objects.filter(form_key='surgery')}
     return render(request, 'clinical/surgery_form.html', {
         'patient': patient,
         'surgery': sg,
@@ -394,4 +398,6 @@ def surgery_form_view(request, mr_no, surgery_id=None):
         'margins': SurgeryRecord.MARGIN_STATUS_CHOICES,
         'nodal_statuses': SurgeryRecord.NODAL_STATUS_CHOICES,
         'photos': photos,
+        'tagged_pathology': sg.pathology_reports.filter(soft_deleted=False) if sg else [],
+        'field_cfg': fcfg,
     })

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -7,22 +7,31 @@ from django.contrib import messages
 from django.http import JsonResponse, FileResponse, Http404
 from django.utils import timezone
 from django.db import transaction
+from django.db.models import ProtectedError
 
 from core.models import (
     Role, Department, UserProfile, State, District, Consultant,
-    PhaseTag, AuditLog, ComplianceReason, UserRecentPatient,
+    PhaseTag, AuditLog, ComplianceReason, TreatmentStatusLookup,
+    UserRecentPatient, BackupConfig, PrintTemplateConfig,
 )
 from core.permissions import is_admin_user, can_manage_users, can_manage_roles, can_export_data
 from core.audit import log_action
-from core.exports import export_cohort_excel, export_patients_csv
-from core.backup_service import create_backup, list_backups, get_backup_dir
+from core.exports import (
+    export_main_data_response, export_user_data_response,
+    import_main_data_excel, import_user_data_excel, build_export_filename,
+)
+from core.backup_service import execute_dual_backup, list_backups, get_backup_dir
 from patients.models import Patient
 from clinical.models import PrimarySite, Histology, Grade, StagingSystem, BasisOfDiagnosis, EncounterType
-from investigations.models import ImagingType, ImagingSite, PathSpecimen, PathBiopsySite, FNACSite, PathType, MolecularType, MolecularMarker
-from mdt.models import DiscussionPurpose, MDTPanelMember
+from investigations.models import ImagingType, ImagingSite, PathSpecimen, PathBiopsySite, FNACSite, PathType, MolecularType, MolecularMarker, ProcedureType
+from mdt.models import DiscussionPurpose, MDTPanelMember, MDTPriority, MDTStatusLookup, MDTCloseReason
 from radiotherapy.models import EBRTIntent, EBRTTechnique, EBRTSite, TreatmentCentre, RTMachine, InterruptionReason
 from systemic.models import ChemoAgent, ChemoRegimen, ChemoRoute, DoseUnit, ResponseStatus
 from followup.models import DiseaseStatus, FollowUpContactType, RecurrenceSite, CauseOfDeath
+from treatment_planning.models import (
+    DiseaseEpisodeType, TreatmentIntent, TreatmentDecisionSource,
+    TreatmentComponentType, PlanRevisionReason, TreatmentProtocolTemplate, TreatmentModalityLookup,
+)
 
 import os
 
@@ -95,9 +104,8 @@ def logout_view(request):
 
 
 def register_account_view(request):
-    """Self-registration with Department from Reference Lookup table (pending Admin approval)."""
     departments = Department.objects.filter(is_active=True).order_by('display_order', 'name')
-    roles = Role.objects.filter(is_active=True).exclude(role_name__iexact='Admin').order_by('display_order')
+    roles = Role.objects.filter(is_active=True).exclude(role_name__iexact='Admin').order_by('display_order', 'role_name')
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
@@ -130,7 +138,7 @@ def register_account_view(request):
                     user=user, prefix=prefix, department=dept, role=role,
                     designation=designation, is_approved=False,
                 )
-                log_action(user, 'REGISTER', 'tblUsers', username, f'Self-registered ({dept}) - awaiting approval')
+                log_action(user, 'REGISTER', 'tblUsers', username, f'Self-registered ({dept}, {role}) - awaiting approval')
             messages.success(request, 'Registration submitted! An Administrator will approve your account shortly.')
             return redirect('login')
     return render(request, 'core/register_account.html', {'departments': departments, 'roles': roles})
@@ -167,6 +175,24 @@ def api_districts(request):
     state_id = request.GET.get('state_id')
     qs = District.objects.filter(state_id=state_id).order_by('district_name') if state_id else District.objects.none()
     return JsonResponse({'districts': [{'id': d.district_id, 'name': d.district_name} for d in qs]})
+
+
+def api_integration_patient_view(request, mr_no):
+    """Read-only JSON endpoint so PT Scheduler can query H&N patient summary."""
+    p = Patient.objects.filter(mr_no=mr_no, soft_deleted=False).first()
+    if not p:
+        return JsonResponse({'found': False, 'mr_no': mr_no}, status=404)
+    return JsonResponse({
+        'found': True,
+        'mr_no': p.mr_no,
+        'pt_name': p.pt_name,
+        'age': p.age,
+        'sex': p.sex,
+        'diagnosis': p.diagnosis_display,
+        'consultants': p.all_consultants_display,
+        'ebrt_courses': list(p.ebrt_courses.filter(soft_deleted=False).values('course_number', 'sim_date', 'start_date', 'end_date', 'planned_dose_gy', 'fractions_planned', 'status')),
+        'brachy_courses': list(p.brachy_courses.filter(soft_deleted=False).values('course_number', 'timing_relative_to_ebrt', 'number_of_planes', 'dose_prescribed_gy', 'fractions_planned', 'status')),
+    })
 
 
 # --- User & Role Management ---
@@ -288,11 +314,11 @@ def role_edit_view(request, role_id):
     return render(request, 'core/role_form.html', {'role': role, 'cap_fields': [(cf, cf.replace('cap_', '').replace('_', ' ').title(), getattr(role, cf)) for cf in cap_fields]})
 
 
-# --- Reference Lookup Manager ---
+# --- Reference Lookup Manager (Add, Edit, Delete, Sort Alphabetically) ---
 
 LOOKUP_REGISTRY = {
     'departments': ('Departments (Reg & MDT Quorum)', Department, 'name', 'department_id', ['short_code', 'counts_for_quorum']),
-    'consultants': ('Consultants', Consultant, 'consultant_name', 'consultant_id', []),
+    'consultants': ('Consultants', Consultant, 'consultant_name', 'consultant_id', ['department']),
     'primary_sites': ('Primary Sites (H&N)', PrimarySite, 'site', 'site_id', ['site_group']),
     'histology': ('Histology', Histology, 'histology_name', 'histology_id', []),
     'grades': ('Grades', Grade, 'grade_name', 'grade_id', []),
@@ -325,7 +351,19 @@ LOOKUP_REGISTRY = {
     'fu_contact_types': ('Follow-Up Contact Types', FollowUpContactType, 'contact_type', 'contact_type_id', []),
     'recurrence_sites': ('Recurrence Sites', RecurrenceSite, 'site_name', 'recurrence_site_id', ['site_category']),
     'causes_of_death': ('Causes of Death', CauseOfDeath, 'cause_name', 'cause_of_death_id', []),
-    'compliance_reasons': ('Compliance Reasons', ComplianceReason, 'reason_name', 'reason_id', ['reason_code']),
+    'compliance_reasons': ('Compliance Reasons', ComplianceReason, 'reason_name', 'reason_id', ['reason_code', 'is_clinician_directed']),
+    'treatment_statuses': ('Treatment Statuses', TreatmentStatusLookup, 'status_name', 'status_id', ['status_code', 'requires_reason']),
+    'episode_types': ('Disease Episode Types', DiseaseEpisodeType, 'name', 'episode_type_id', ['code']),
+    'plan_intents': ('Treatment Plan Intents', TreatmentIntent, 'name', 'intent_id', ['code']),
+    'decision_sources': ('Decision Sources', TreatmentDecisionSource, 'name', 'source_id', ['code']),
+    'component_types': ('Treatment Component Types', TreatmentComponentType, 'name', 'component_type_id', ['code', 'modality_group']),
+    'revision_reasons': ('Plan Revision Reasons', PlanRevisionReason, 'name', 'reason_id', ['code']),
+    'pathway_templates': ('Treatment Pathway Templates', TreatmentProtocolTemplate, 'name', 'template_id', ['code', 'description']),
+    'treatment_modalities': ('Add-Treatment Modalities', TreatmentModalityLookup, 'name', 'modality_id', ['code', 'handler']),
+    'procedure_types': ('Investigation Procedure Types', ProcedureType, 'name', 'procedure_type_id', []),
+    'mdt_priorities': ('MDT Priorities', MDTPriority, 'name', 'priority_id', ['code']),
+    'mdt_statuses': ('MDT Statuses', MDTStatusLookup, 'name', 'status_id', ['code', 'is_open']),
+    'mdt_close_reasons': ('MDT Close/Defer Reasons', MDTCloseReason, 'name', 'reason_id', ['code']),
 }
 
 
@@ -351,11 +389,44 @@ def lookup_manager_view(request, category='departments'):
                 for ef in extra_fields:
                     if ef == 'counts_for_quorum':
                         kwargs[ef] = request.POST.get(ef) == 'on'
+                    elif ef == 'department':
+                        kwargs['department_id'] = request.POST.get('department') or None
                     else:
                         kwargs[ef] = request.POST.get(ef, '').strip() or None
                 obj = model_cls.objects.create(**kwargs)
                 log_action(request.user, 'INSERT', model_cls._meta.db_table, getattr(obj, pk_field), f'Added lookup: {val}')
                 messages.success(request, f'Added "{val}".')
+        elif action == 'edit':
+            obj = get_object_or_404(model_cls, pk=request.POST.get('item_id'))
+            val = request.POST.get('name', '').strip()
+            if val:
+                setattr(obj, name_field, val)
+                for ef in extra_fields:
+                    if ef == 'counts_for_quorum':
+                        setattr(obj, ef, request.POST.get(ef) == 'on')
+                    elif ef == 'department':
+                        obj.department_id = request.POST.get('department') or None
+                    else:
+                        setattr(obj, ef, request.POST.get(ef, '').strip() or None)
+                obj.save()
+                log_action(request.user, 'UPDATE', model_cls._meta.db_table, getattr(obj, pk_field), f'Edited lookup: {val}')
+                messages.success(request, f'Updated "{val}".')
+        elif action == 'delete':
+            obj = get_object_or_404(model_cls, pk=request.POST.get('item_id'))
+            old_name = getattr(obj, name_field)
+            try:
+                obj.delete()
+                log_action(request.user, 'DELETE', model_cls._meta.db_table, request.POST.get('item_id'), f'Deleted lookup: {old_name}')
+                messages.success(request, f'Deleted "{old_name}".')
+            except (ProtectedError, Exception) as exc:
+                messages.error(request, f'Cannot delete "{old_name}" because it is in use ({exc}). You can disable it instead.')
+        elif action == 'sort_alpha':
+            objs = sorted(model_cls.objects.all(), key=lambda x: (getattr(x, name_field) or '').lower())
+            for idx, o in enumerate(objs, 1):
+                o.display_order = idx
+                o.save(update_fields=['display_order'])
+            log_action(request.user, 'REORDER', model_cls._meta.db_table, 'ALL', f'Sorted {label} alphabetically (A-Z)')
+            messages.success(request, f'{label} sorted alphabetically (A–Z).')
         elif action == 'toggle':
             obj = get_object_or_404(model_cls, pk=request.POST.get('item_id'))
             obj.is_active = not obj.is_active
@@ -370,11 +441,19 @@ def lookup_manager_view(request, category='departments'):
 
     items = []
     for obj in model_cls.objects.all():
+        extras = {}
+        for ef in extra_fields:
+            if ef == 'department':
+                extras[ef] = obj.department_id
+                extras['department_label'] = obj.department.name if obj.department else ''
+            else:
+                extras[ef] = getattr(obj, ef)
         items.append({
             'id': getattr(obj, pk_field),
             'name': getattr(obj, name_field),
+            'display_order': obj.display_order,
             'is_active': obj.is_active,
-            'extras': {ef: getattr(obj, ef) for ef in extra_fields},
+            'extras': extras,
         })
     return render(request, 'core/lookup_manager.html', {
         'categories': [(k, v[0]) for k, v in LOOKUP_REGISTRY.items()],
@@ -382,35 +461,121 @@ def lookup_manager_view(request, category='departments'):
         'current_label': label,
         'extra_fields': extra_fields,
         'items': items,
+        'all_departments': Department.objects.filter(is_active=True).order_by('name'),
     })
 
 
-# --- Export, Backup, Audit Log ---
+@login_required
+def lookup_reorder_api(request, category):
+    """AJAX endpoint for interactive drag-and-drop reordering of lookup options."""
+    if not is_admin_user(request.user):
+        return JsonResponse({'ok': False, 'error': 'Permission denied'}, status=403)
+    if request.method != 'POST':
+        return JsonResponse({'ok': False, 'error': 'POST required'}, status=405)
+    if category not in LOOKUP_REGISTRY:
+        return JsonResponse({'ok': False, 'error': 'Invalid category'}, status=404)
+    import json
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+        ordered_ids = payload.get('ordered_ids') or []
+    except Exception:
+        return JsonResponse({'ok': False, 'error': 'Invalid JSON payload'}, status=400)
+
+    label, model_cls, _, pk_field, _ = LOOKUP_REGISTRY[category]
+    with transaction.atomic():
+        for idx, raw_id in enumerate(ordered_ids, 1):
+            model_cls.objects.filter(**{pk_field: raw_id}).update(display_order=idx)
+    log_action(request.user, 'REORDER', model_cls._meta.db_table, 'DRAG', f'Manually reordered {len(ordered_ids)} option(s) in {label}')
+    return JsonResponse({'ok': True, 'count': len(ordered_ids)})
+
+
+# --- Export & Import Hub (Date Range + User Data + Round-Trip Duplicate-Safe Import) ---
+
+@login_required
+def export_hub_view(request):
+    if not can_export_data(request.user):
+        messages.error(request, 'Permission denied.')
+        return redirect('dashboard')
+    import_report = None
+    if request.method == 'POST' and request.FILES.get('import_file'):
+        kind = request.POST.get('import_kind', 'main_data')
+        f = request.FILES['import_file']
+        try:
+            if kind == 'user_data':
+                import_report = import_user_data_excel(f)
+            else:
+                import_report = import_main_data_excel(f, username=request.user.username)
+            log_action(request.user, 'IMPORT', kind, f.name, f"Created={import_report['created']} Skipped={import_report['skipped']}")
+            messages.success(request, f'Import complete for {f.name}. Duplicates were skipped automatically.')
+        except Exception as exc:
+            messages.error(request, f'Import failed: {exc}')
+
+    return render(request, 'core/export_hub.html', {
+        'import_report': import_report,
+        'sample_main_name': build_export_filename('main_data', 'xlsx'),
+        'sample_user_name': build_export_filename('user_data', 'xlsx'),
+    })
+
 
 @login_required
 def export_data_view(request):
     if not can_export_data(request.user):
         messages.error(request, 'Permission denied.')
         return redirect('dashboard')
-    fmt = request.GET.get('format', 'xlsx').lower()
-    log_action(request.user, 'EXPORT', 'ALL', fmt, f'Exported cohort data ({fmt})')
-    if fmt == 'csv':
-        return export_patients_csv()
-    return export_cohort_excel()
+    kind = request.GET.get('kind', 'main_data').lower()
+    if kind == 'user_data':
+        resp, fname = export_user_data_response()
+        log_action(request.user, 'EXPORT', 'USER_DATA', fname, 'Exported User Data Excel')
+        return resp
+    date_from = request.GET.get('date_from', '').strip() or None
+    date_to = request.GET.get('date_to', '').strip() or None
+    resp, fname = export_main_data_response(date_from=date_from, date_to=date_to)
+    log_action(request.user, 'EXPORT', 'MAIN_DATA', fname, f'Exported Main Data (from={date_from}, to={date_to})')
+    return resp
 
+
+# --- Daily Dual-Folder Auto-Backup Manager ---
 
 @login_required
 def backup_manager_view(request):
     if not is_admin_user(request.user):
         messages.error(request, 'Only Administrators can manage backups.')
         return redirect('dashboard')
+    cfg = BackupConfig.get_active()
     if request.method == 'POST':
-        inc = request.POST.get('include_media') == 'on'
-        fname, _, size_b = create_backup(include_media=inc)
-        log_action(request.user, 'BACKUP', 'db.sqlite3', fname, f'Created backup ({size_b} bytes)')
-        messages.success(request, f'Backup created: {fname}')
+        action = request.POST.get('action', 'run_now')
+        if action == 'save_settings':
+            cfg.auto_backup_enabled = request.POST.get('auto_backup_enabled') == 'on'
+            bt = request.POST.get('backup_time', '').strip()
+            if bt and ':' in bt:
+                h, m = bt.split(':')[:2]
+                cfg.backup_time = time(int(h), int(m))
+            cfg.folder_1 = request.POST.get('folder_1', '').strip()
+            cfg.folder_2 = request.POST.get('folder_2', '').strip()
+            cfg.include_main_data = request.POST.get('include_main_data') == 'on'
+            cfg.include_user_data = request.POST.get('include_user_data') == 'on'
+            cfg.include_database = request.POST.get('include_database') == 'on'
+            cfg.include_media = request.POST.get('include_media') == 'on'
+            cfg.updated_by = request.user.username
+            cfg.save()
+            log_action(request.user, 'UPDATE', 'tblBackupConfig', 1, f'Saved auto-backup settings (enabled={cfg.auto_backup_enabled}, time={cfg.backup_time})')
+            messages.success(request, 'Auto-backup settings saved.')
+        else:
+            status, msg, files = execute_dual_backup(cfg=cfg, is_auto=False, user=request.user)
+            if status == 'Success':
+                messages.success(request, f'Backup Success: {msg}')
+            elif status == 'Partial':
+                messages.warning(request, f'Backup Partial: {msg}')
+            else:
+                messages.error(request, f'Backup Failed: {msg}')
         return redirect('backup_manager')
-    return render(request, 'core/backup_manager.html', {'backups': list_backups()})
+
+    return render(request, 'core/backup_manager.html', {
+        'cfg': cfg,
+        'backups': list_backups(),
+        'sample_main': build_export_filename('main_data', 'xlsx'),
+        'sample_user': build_export_filename('user_data', 'xlsx'),
+    })
 
 
 @login_required
@@ -418,10 +583,13 @@ def backup_download_view(request, filename):
     if not is_admin_user(request.user):
         raise Http404
     safe_name = os.path.basename(filename)
-    path = os.path.join(get_backup_dir(), safe_name)
-    if not os.path.exists(path):
-        raise Http404
-    return FileResponse(open(path, 'rb'), as_attachment=True, filename=safe_name)
+    cfg = BackupConfig.get_active()
+    for folder in [get_backup_dir(), (cfg.folder_1 or '').strip(), (cfg.folder_2 or '').strip()]:
+        if folder:
+            path = os.path.join(folder, safe_name)
+            if os.path.exists(path):
+                return FileResponse(open(path, 'rb'), as_attachment=True, filename=safe_name)
+    raise Http404
 
 
 @login_required
@@ -431,3 +599,45 @@ def audit_log_view(request):
         return redirect('dashboard')
     logs = AuditLog.objects.all()[:300]
     return render(request, 'core/audit_log.html', {'logs': logs})
+
+
+@login_required
+def print_settings_view(request):
+    """Admin-configurable printout settings (hospital name/address, fonts, per-section sizes, line spacing, margins)."""
+    if not is_admin_user(request.user):
+        messages.error(request, 'Only Administrators can configure printout settings.')
+        return redirect('dashboard')
+    key = request.GET.get('template', 'OPERATIVE')
+    valid_keys = [k for k, _ in PrintTemplateConfig.TEMPLATE_CHOICES]
+    if key not in valid_keys:
+        key = 'OPERATIVE'
+    cfg = PrintTemplateConfig.get_for(key)
+
+    if request.method == 'POST':
+        apply_all = request.POST.get('apply_all') == 'on'
+        targets = [PrintTemplateConfig.get_for(k) for k in valid_keys] if apply_all else [cfg]
+        for t in targets:
+            t.hospital_name = request.POST.get('hospital_name', t.hospital_name).strip() or t.hospital_name
+            t.hospital_address = request.POST.get('hospital_address', t.hospital_address).strip()
+            t.font_family = request.POST.get('font_family', t.font_family)
+            for fn in ['hospital_font_size', 'patient_header_font_size', 'section_heading_font_size',
+                       'body_font_size', 'line_spacing', 'margin_top_mm', 'margin_bottom_mm',
+                       'margin_left_mm', 'margin_right_mm']:
+                try:
+                    val = float(request.POST.get(fn, getattr(t, fn)))
+                    if val > 0:
+                        setattr(t, fn, val)
+                except (ValueError, TypeError):
+                    pass
+            t.updated_by = request.user.username
+            t.save()
+        log_action(request.user, 'UPDATE', 'tblPrintTemplateConfig', 'ALL' if apply_all else key, 'Updated printout formatting settings')
+        messages.success(request, 'Printout settings saved for ALL templates.' if apply_all else f'Printout settings saved for {cfg.get_template_key_display()}.')
+        return redirect(f'/print-settings/?template={key}')
+
+    return render(request, 'core/print_settings.html', {
+        'cfg': cfg,
+        'templates': PrintTemplateConfig.TEMPLATE_CHOICES,
+        'fonts': PrintTemplateConfig.FONT_CHOICES,
+        'current_key': key,
+    })

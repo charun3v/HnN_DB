@@ -39,7 +39,14 @@ class Patient(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
+        related_name='primary_patients',
         verbose_name="Primary Consultant",
+    )
+    consultants = models.ManyToManyField(
+        Consultant,
+        blank=True,
+        related_name='assigned_patients',
+        verbose_name="Assigned Consultants (Multiple / Cross-Department)",
     )
     notes = models.TextField(blank=True, null=True)
 
@@ -95,9 +102,31 @@ class Patient(models.Model):
     @property
     def open_mdt(self):
         return self.mdt_cases.filter(
-            status__in=['Draft', 'Scheduled'],
+            status__in=['Draft', 'Scheduled', 'Discussed / Awaiting Approval', 'Deferred', 'Rescheduled'],
             soft_deleted=False,
         ).order_by('-mdt_id_pk').first()
+
+    @property
+    def active_episode(self):
+        return (
+            self.disease_episodes.filter(soft_deleted=False, is_active_episode=True).order_by('-onset_date', '-episode_id').first()
+            or self.disease_episodes.filter(soft_deleted=False).order_by('-onset_date', '-episode_id').first()
+        )
+
+    @property
+    def all_consultants_display(self):
+        items = []
+        seen = set()
+        if self.primary_consultant:
+            dept = f" ({self.primary_consultant.department.short_code or self.primary_consultant.department.name})" if self.primary_consultant.department else ""
+            items.append(f"{self.primary_consultant.consultant_name}{dept}")
+            seen.add(self.primary_consultant_id)
+        for c in self.consultants.select_related('department').all():
+            if c.consultant_id not in seen:
+                dept = f" ({c.department.short_code or c.department.name})" if c.department else ""
+                items.append(f"{c.consultant_name}{dept}")
+                seen.add(c.consultant_id)
+        return ", ".join(items) if items else "Unassigned"
 
     @property
     def display_label(self):

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Export & Import Hub{% endblock %}
+{% block content %}
+<div class="form-grid-2">
+    <!-- Export Main Data (with Patient Registration From/To Date) -->
+    <div class="section-box">
+        <div class="section-head"><span>📊 Export Main Patient Data (Excel)</span></div>
+        <form method="get" action="{% url 'export_data' %}" class="section-body">
+            <input type="hidden" name="kind" value="main_data">
+            <p style="font-size:12px;color:#444;margin-top:0;">Filter by <strong>Patient Registration Date</strong> (leave blank to export all patients).<br>Filename format: <code>{{ sample_main_name }}</code> (<code>dd_mm_yyyy_mm_hh_main_data.xlsx</code>)</p>
+            <div class="form-grid-2" style="margin-bottom:12px;">
+                <div class="field"><label>From Date (Registration)</label><input type="date" name="date_from"></div>
+                <div class="field"><label>To Date (Registration)</label><input type="date" name="date_to"></div>
+            </div>
+            <button type="submit" class="btn-access" style="background:#003366;color:#fff;font-weight:bold;padding:6px 14px;">⬇️ Export Main Data (.xlsx)</button>
+        </form>
+    </div>
+
+    <!-- Export User Data -->
+    <div class="section-box">
+        <div class="section-head"><span>👥 Export / Backup User Data (Excel)</span></div>
+        <div class="section-body">
+            <p style="font-size:12px;color:#444;margin-top:0;">Exports all user accounts, roles, departments, approval status, and password hashes so accounts can be restored cleanly.<br>Filename format: <code>{{ sample_user_name }}</code> (<code>dd_mm_yyyy_mm_hh_user_data.xlsx</code>)</p>
+            <a href="{% url 'export_data' %}?kind=user_data" class="btn-access" style="background:#0d47a1;color:#fff;font-weight:bold;padding:6px 14px;">⬇️ Export User Data (.xlsx)</a>
+        </div>
+    </div>
+</div>
+
+<!-- Round-Trip Import -->
+<div class="section-box">
+    <div class="section-head"><span>⬆️ Import Exported Excel File Back to Database (Duplicate-Safe)</span></div>
+    <form method="post" enctype="multipart/form-data" class="section-body">
+        {% csrf_token %}
+        <div class="form-grid-3" style="align-items:end;">
+            <div class="field">
+                <label>Import Type</label>
+                <select name="import_kind">
+                    <option value="main_data">Main Patient Data (*_main_data.xlsx)</option>
+                    <option value="user_data">User Data (*_user_data.xlsx)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Select Excel File (.xlsx) *</label>
+                <input type="file" name="import_file" accept=".xlsx" required>
+            </div>
+            <div>
+                <button type="submit" class="btn-access" style="background:#155724;color:#fff;font-weight:bold;padding:6px 14px;">⬆️ Import &amp; Skip Duplicates</button>
+            </div>
+        </div>
+        <div style="font-size:11px;color:#555;margin-top:8px;">Duplicates are automatically checked by MR No., encounter/surgery/MDT/RT/FU keys, or username and skipped without overwriting existing records.</div>
+    </form>
+</div>
+
+{% if import_report %}
+<div class="section-box">
+    <div class="section-head" style="background:#d4edda;color:#155724;"><span>Import Summary</span></div>
+    <div class="section-body">
+        <div class="form-grid-2">
+            <div><strong>Created Records:</strong><br>{% for k, v in import_report.created.items %}• {{ k }}: <strong>{{ v }}</strong><br>{% empty %}None{% endfor %}</div>
+            <div><strong>Skipped (Duplicates):</strong><br>{% for k, v in import_report.skipped.items %}• {{ k }}: <strong>{{ v }}</strong><br>{% empty %}None{% endfor %}</div>
+        </div>
+        {% if import_report.errors %}
+            <div style="margin-top:8px;color:#b00000;"><strong>Errors:</strong><br>{% for e in import_report.errors %}• {{ e }}<br>{% endfor %}</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- De-Identified Research Export Bundle (Admin & SubAdmin Only) -->
+<div class="section-box" style="margin-top:12px;">
+    <div class="section-head" style="background:#f3e8ff;color:#6b21a8;"><span>🔬 De-Identified Research Export + Separate Linkage Key (Admin / SubAdmin Only)</span></div>
+    <form method="get" action="{% url 'research_export' %}" class="section-body">
+        <p style="font-size:12px;color:#444;margin-top:0;">Downloads a <strong>ZIP containing two separate Excel files</strong>: (1) <strong>De-identified Research Dataset</strong> (Study ID <code>HNN-0001</code>, Name/Phone/Address/DOB stripped; includes intervals Dx→Tx, NACT→Surg, Surg→Adj, MDT→Tx, Original vs Current Plan vs Actual Sequence, course-level statuses &amp; reasons) and (2) <strong>CONFIDENTIAL Linkage Key</strong> (<code>Study ID ↔ Actual MR No.</code>).</p>
+        <div class="form-grid-3" style="align-items:end;">
+            <div class="field"><label>From Date (Registration)</label><input type="date" name="date_from"></div>
+            <div class="field"><label>To Date (Registration)</label><input type="date" name="date_to"></div>
+            <div><button type="submit" class="btn-access" style="background:#6b21a8;color:#fff;font-weight:bold;padding:6px 14px;">⬇️ Download Research ZIP</button></div>
+        </div>
+    </form>
+</div>
+{% endblock %}

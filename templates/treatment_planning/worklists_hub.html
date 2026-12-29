@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Departmental Worklists{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:250px 1fr;gap:12px;">
+    <div class="section-box">
+        <div class="section-head"><span>🗂️ Worklists (15 Views)</span></div>
+        <div class="section-body" style="padding:4px;">
+            {% for key, lbl in lists_meta %}
+            <a href="?list={{ key }}{% if site_filter %}&site={{ site_filter }}{% endif %}" style="display:block;padding:4px 8px;font-size:11px;text-decoration:none;border-radius:2px;margin-bottom:2px;{% if key == current_key %}background:#003366;color:#fff;font-weight:bold;{% else %}color:#003366;{% endif %}">{{ lbl }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="section-box">
+        <div class="section-head">
+            <span>{{ current_label }} ({{ rows|length }})</span>
+            <form method="get" style="display:flex;gap:6px;">
+                <input type="hidden" name="list" value="{{ current_key }}">
+                <select name="site" onchange="this.form.submit()" style="font-size:11px;padding:2px;">
+                    <option value="">All Primary Sites</option>
+                    {% for s in primary_sites %}<option value="{{ s.site_id }}" {% if site_filter == s.site_id|stringformat:'s' %}selected{% endif %}>{{ s.site }}</option>{% endfor %}
+                </select>
+            </form>
+        </div>
+        <div class="section-body">
+            <table class="data-table">
+                <thead><tr><th>MR No.</th><th>Patient</th><th>Diagnosis</th><th>Consultants</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td><span class="mr-badge">{{ r.mr_no }}</span></td>
+                        <td><strong>{{ r.pt_name }}</strong></td>
+                        <td>{{ r.diag }}</td>
+                        <td style="font-size:11px;">{{ r.consultant }}</td>
+                        <td><a href="{% url 'treatment_journey' r.mr_no %}" class="btn-access" style="font-size:10px;background:#003366;color:#fff;">Treatment Journey</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" style="text-align:center;color:#666;padding:20px;">No patients currently in this worklist.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
